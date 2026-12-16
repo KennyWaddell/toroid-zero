@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toroid-zero-v1.1.0';
+const CACHE_NAME = 'toroid-zero-v1.2.0';
 
 const STATIC_ASSETS = [
   './',
@@ -21,7 +21,15 @@ const STATIC_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        STATIC_ASSETS.map((asset) =>
+          fetch(new Request(asset, { cache: 'reload' }))
+            .then((res) => (res.ok ? cache.put(asset, res) : null))
+            .catch(() => null)
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -47,7 +55,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(req).then((cached) => {
+    caches.match(req, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
       return fetch(req)
         .then((res) => {
@@ -59,7 +67,8 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => {
           if (req.mode === 'navigate') {
-            return caches.match('./index.html');
+            return caches.match('./index.html', { ignoreSearch: true })
+              .then((r) => r || caches.match('./', { ignoreSearch: true }));
           }
           return new Response('', { status: 503, statusText: 'Offline' });
         });

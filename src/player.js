@@ -129,7 +129,8 @@ export class Player {
     if (touchMove && (Math.abs(touchMove.x) > 0.12 || Math.abs(touchMove.y) > 0.12)) {
       strafe += touchMove.x;
       forward += touchMove.y;
-      touchSprint = touchMove.sprint;
+      // En móvil, corre con el borde del joystick o automáticamente si salud <= 50%
+      touchSprint = touchMove.sprint || this.hp <= this.maxHp * 0.5;
     }
 
     if (forward !== 0 || strafe !== 0) {

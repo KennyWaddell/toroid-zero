@@ -113,6 +113,17 @@ const touchCtrl = new TouchControls({
   onGrenade: () => {
     if (isRunning) weapons.throwGrenade(player, audio);
   },
+  onToggleGrenadeType: () => {
+    if (!isRunning) return;
+    const gType = weapons.toggleGrenadeType();
+    touchCtrl.setGrenadeLabel(gType);
+    showCallout(`GRANADA: ${gType === 'emp' ? 'PULSO PEM' : 'FRAGMENTACIÓN'}`, 'pickup');
+  },
+  onToggleAkMode: () => {
+    if (!isRunning || weapons.current !== 'ak47') return;
+    const mode = weapons.toggleAkMode();
+    showCallout(`AK-47: MODO ${mode === 'burst' ? 'RÁFAGA x3' : 'AUTO'}`, 'chest');
+  },
   onNextWeapon: () => {
     if (isRunning) weapons.cycleWeapon(1);
   },
@@ -951,6 +962,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyR') weapons.startReload(audio);
   else if (e.code === 'KeyT') {
     const gType = weapons.toggleGrenadeType();
+    touchCtrl.setGrenadeLabel(gType);
     showCallout(`GRANADA: ${gType === 'emp' ? 'PULSO PEM' : 'FRAGMENTACIÓN'}`, 'pickup');
   } else if (e.code === 'KeyB' && weapons.current === 'ak47') {
     const mode = weapons.toggleAkMode();
@@ -978,6 +990,16 @@ window.addEventListener('blur', () => {
   player.ads = false;
   if (isRunning && weapons.isCookingGrenade) {
     weapons.releaseCookedGrenade(player, audio);
+  }
+  if (isRunning && !isPaused && !isGameOver && !isChoosingUpgrade) {
+    togglePause();
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && isRunning && !isPaused && !isGameOver && !isChoosingUpgrade) {
+    for (const k in keys) keys[k] = false;
+    togglePause();
   }
 });
 

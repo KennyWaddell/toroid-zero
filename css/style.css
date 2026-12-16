@@ -586,6 +586,16 @@ html, body {
   touch-action: none;
 }
 
+.touch-move-zone {
+  position: absolute;
+  left: 0;
+  top: 2.6rem;
+  bottom: 3.8rem;
+  width: 44%;
+  pointer-events: auto;
+  touch-action: none;
+}
+
 .touch-joy-base {
   position: absolute;
   left: 1.1rem;
@@ -595,7 +605,7 @@ html, body {
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.08);
   border: 2px solid rgba(255, 255, 255, 0.22);
-  pointer-events: auto;
+  pointer-events: none;
   touch-action: none;
 }
 
@@ -687,8 +697,8 @@ html, body {
     right: 0.35rem;
   }
   .hud-health-box {
-    min-width: 138px;
-    padding: 0.26rem 0.42rem;
+    min-width: 175px;
+    padding: 0.26rem 0.45rem;
     gap: 0.35rem;
   }
   .health-bar-track {
@@ -723,13 +733,13 @@ html, body {
     margin-top: -17px;
   }
   .touch-actions {
-    right: 0.65rem;
-    bottom: 4.5rem;
-    grid-template-columns: repeat(3, 46px);
-    gap: 0.35rem;
+    right: 0.6rem;
+    bottom: 4.4rem;
+    grid-template-columns: repeat(4, 44px);
+    gap: 0.32rem;
   }
   .tbtn {
-    height: 38px;
-    font-size: 0.62rem;
+    height: 36px;
+    font-size: 0.58rem;
   }
 }
