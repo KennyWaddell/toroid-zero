@@ -1,0 +1,19 @@
+{
+  "name": "TOROID ZERO",
+  "short_name": "TOROID ZERO",
+  "description": "FPS de supervivencia zombie 2.5D en espacio toroidal 64x64.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#070709",
+  "theme_color": "#e11d48",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

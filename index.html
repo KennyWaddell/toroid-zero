@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self';">
+  <meta name="theme-color" content="#e11d48">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>TOROID ZERO — Zombie Survival FPS 2.5D</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="game-container" class="game-container">
+    <canvas id="game" width="320" height="200" aria-label="TOROID ZERO 2.5D Viewport"></canvas>
+
+    <!-- Viñeta de daño y flash de baja -->
+    <div id="damage-vignette" class="damage-vignette" aria-hidden="true"></div>
+
+    <!-- Mira dinámica -->
+    <div id="crosshair" class="crosshair" aria-hidden="true">
+      <span class="ch-line ch-top"></span>
+      <span class="ch-line ch-bottom"></span>
+      <span class="ch-line ch-left"></span>
+      <span class="ch-line ch-right"></span>
+      <span class="ch-dot"></span>
+    </div>
+
+    <!-- Feedback de impacto (HEADSHOT / PECHO / PIERNAS) -->
+    <div id="hit-marker" class="hit-marker" aria-hidden="true"></div>
+    <div id="hit-callout" class="hit-callout" aria-live="polite"></div>
+    <div id="streak-banner" class="streak-banner" aria-live="polite"></div>
+
+    <!-- HUD superior -->
+    <header class="hud-top">
+      <div class="hud-pill">
+        <span class="hud-label">ZONA</span>
+        <span id="hud-sector" class="hud-value">SEC-A</span>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">OLEADA</span>
+        <span id="hud-wave" class="hud-value">1</span>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">ZOMBIES</span>
+        <span id="hud-enemies" class="hud-value">0</span>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">BAJAS</span>
+        <span id="hud-kills" class="hud-value">0</span>
+      </div>
+      <div class="hud-pill">
+        <span class="hud-label">PUNTOS</span>
+        <span id="hud-score" class="hud-value">0</span>
+      </div>
+      <div class="hud-pill hud-fps">
+        <span class="hud-label">FPS</span>
+        <span id="hud-fps" class="hud-value">60</span>
+      </div>
+      <button id="btn-settings" class="btn-icon" type="button" title="Ajustes y Rendimiento (O)" aria-label="Ajustes y Rendimiento">⚙</button>
+      <button id="btn-music" class="btn-icon" type="button" title="Música (M)" aria-label="Alternar música">♪ ON</button>
+      <button id="btn-fullscreen" class="btn-icon" type="button" title="Pantalla completa (F)" aria-label="Pantalla completa">[ ]</button>
+    </header>
+
+    <!-- HUD inferior -->
+    <footer class="hud-bottom">
+      <div class="hud-vitals-col">
+        <div class="hud-health-box">
+          <span class="hud-label">SALUD</span>
+          <div class="health-bar-track">
+            <div id="hud-health-bar" class="health-bar-fill"></div>
+          </div>
+          <span id="hud-health" class="hud-value">100</span>
+        </div>
+        <div class="hud-health-box hud-stamina-box">
+          <span class="hud-label">ENERGÍA</span>
+          <div class="health-bar-track">
+            <div id="hud-stamina-bar" class="stamina-bar-fill"></div>
+          </div>
+          <span id="hud-grenades" class="hud-grenades" title="Granada (G) / Tipo (T)">[G] FRAG 2</span>
+        </div>
+      </div>
+
+      <div class="hud-weapon-box">
+        <div class="hud-weapon-top">
+          <span id="hud-fire-mode" class="hud-fire-mode hidden">[B] AUTO</span>
+          <span id="hud-weapon-name" class="hud-weapon-name">DESERT EAGLE</span>
+        </div>
+        <div class="hud-ammo-row">
+          <span id="hud-ammo" class="hud-ammo">7 / 28</span>
+          <span id="hud-reload-badge" class="hud-reload-badge hidden">RECARGANDO...</span>
+        </div>
+        <div class="weapon-slots">
+          <span id="slot-1" class="slot">[1] Cuchillo</span>
+          <span id="slot-2" class="slot active">[2] Deagle</span>
+          <span id="slot-3" class="slot locked">[3] AK-47 (10)</span>
+          <span id="slot-4" class="slot locked">[4] Escopeta (25)</span>
+          <span id="slot-5" class="slot locked">[5] Sniper (35)</span>
+          <span id="slot-6" class="slot locked">[6] RPG (60)</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Overlay de Inicio / Pausa / Game Over -->
+    <div id="overlay" class="overlay">
+      <div class="overlay-card">
+        <h1 id="overlay-title" class="overlay-title">TOROID ZERO</h1>
+        <p id="overlay-subtitle" class="overlay-subtitle">Sobrevive a la horda en el laberinto infinito. Apunta a la cabeza para sobrevivir.</p>
+
+        <div id="overlay-stats" class="overlay-stats hidden">
+          <div>Ronda alcanzada: <strong id="final-wave">1</strong></div>
+          <div>Puntuación: <strong id="final-score">0</strong></div>
+          <div>Headshots: <strong id="final-headshots">0</strong></div>
+          <div>Precisión: <strong id="final-accuracy">0%</strong></div>
+          <div>Récord modo: <strong id="final-best">0</strong></div>
+          <div>Top 3: <strong id="final-top3">-</strong></div>
+        </div>
+
+        <div id="mode-selector" class="mode-selector">
+          <button type="button" class="mode-btn active" data-mode="normal">Normal</button>
+          <button type="button" class="mode-btn" data-mode="blackout">Apagón</button>
+          <button type="button" class="mode-btn" data-mode="gungame">Gun Game</button>
+        </div>
+
+        <ul class="controls-list">
+          <li><strong>WASD</strong>: Moverse &nbsp;|&nbsp; <strong>Shift</strong>: Correr &nbsp;|&nbsp; <strong>Ratón</strong>: Apuntar</li>
+          <li><strong>Clic Izq</strong>: Disparar &nbsp;|&nbsp; <strong>Clic Der</strong>: Zoom &nbsp;|&nbsp; <strong>G</strong>: Cocinar Granada</li>
+          <li><strong>1-6</strong>: Armas &nbsp;|&nbsp; <strong>B</strong>: Modo AK &nbsp;|&nbsp; <strong>T</strong>: Frag/PEM &nbsp;|&nbsp; <strong>Tab</strong>: Mapa</li>
+          <li><strong>R</strong>: Recargar &nbsp;|&nbsp; <strong>O</strong>: Ajustes &nbsp;|&nbsp; <strong>P</strong>: Pausa &nbsp;|&nbsp; <strong>M</strong>: Música &nbsp;|&nbsp; <strong>F</strong>: Fullscreen</li>
+        </ul>
+
+        <div class="overlay-actions">
+          <button id="btn-start" class="btn-primary" type="button">JUGAR AHORA</button>
+          <button id="btn-restart" class="btn-secondary hidden" type="button">REINICIAR PARTIDA</button>
+          <button id="btn-open-settings" class="btn-secondary" type="button">OPCIONES / PC ANTIGUA</button>
+        </div>
+        <p class="overlay-credits">
+          Creado por <a href="https://github.com/KennyWaddell" target="_blank" rel="noopener noreferrer">Kenny Waddell</a> · Licencia GPLv3
+        </p>
+      </div>
+    </div>
+
+    <!-- Modal de Ajustes / Rendimiento PC Vieja -->
+    <div id="settings-modal" class="overlay hidden">
+      <div class="overlay-card settings-card">
+        <h2 class="overlay-title">AJUSTES Y RENDIMIENTO</h2>
+        <p class="overlay-subtitle">Optimiza los gráficos si juegas en un equipo modesto.</p>
+
+        <div class="settings-grid">
+          <label class="setting-row">
+            <span>Resolución interna</span>
+            <select id="opt-resolution">
+              <option value="240x150">240×150 (Ultra PC Antigua)</option>
+              <option value="320x200">320×200 (Máxima fluidez)</option>
+              <option value="480x300">480×300 (Mayor nitidez)</option>
+            </select>
+          </label>
+          <label class="setting-row">
+            <span>Suelo texturizado (Floor Casting)</span>
+            <input id="opt-floor" type="checkbox" checked>
+          </label>
+          <label class="setting-row">
+            <span>Dithering Bayer 4×4</span>
+            <input id="opt-dither" type="checkbox" checked>
+          </label>
+          <label class="setting-row">
+            <span>Partículas, trazadoras y sangre</span>
+            <input id="opt-particles" type="checkbox" checked>
+          </label>
+          <label class="setting-row">
+            <span>Scanlines CRT (Retro)</span>
+            <input id="opt-crt" type="checkbox">
+          </label>
+          <label class="setting-row">
+            <span>Sensibilidad del ratón</span>
+            <input id="opt-sens" type="range" min="10" max="50" value="24">
+          </label>
+          <label class="setting-row">
+            <span>Volumen maestro</span>
+            <input id="opt-volume" type="range" min="0" max="100" value="55">
+          </label>
+          <label class="setting-row">
+            <span>Skin de armas (<span id="skin-status">Oleada 1</span>)</span>
+            <select id="opt-skin">
+              <option value="standard">Estándar</option>
+              <option value="chrome">Cromado (Oleada 3)</option>
+              <option value="toxic">Tóxico (Oleada 6)</option>
+              <option value="gold">Dorado (Oleada 10)</option>
+            </select>
+          </label>
+          <label id="row-touch" class="setting-row">
+            <span>Controles táctiles (Móvil)</span>
+            <input id="opt-touch" type="checkbox">
+          </label>
+          <label id="row-autofire" class="setting-row">
+            <span>Auto-disparo (Móvil)</span>
+            <input id="opt-autofire" type="checkbox">
+          </label>
+        </div>
+
+        <div class="overlay-actions">
+          <button id="btn-preset-potato" class="btn-secondary" type="button">Modo PC Antigua (Máximo FPS)</button>
+          <button id="btn-close-settings" class="btn-primary" type="button">GUARDAR Y VOLVER</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controles táctiles para móvil (ocultos en escritorio salvo activación manual) -->
+    <div id="touch-layer" class="touch-layer hidden" aria-hidden="true">
+      <div id="touch-joy-base" class="touch-joy-base">
+        <div id="touch-joy-knob" class="touch-joy-knob"></div>
+      </div>
+      <div id="touch-look-zone" class="touch-look-zone"></div>
+      <div class="touch-actions">
+        <button id="tbtn-fire" class="tbtn tbtn-fire" type="button">FUEGO</button>
+        <button id="tbtn-ads" class="tbtn" type="button">ZOOM</button>
+        <button id="tbtn-reload" class="tbtn" type="button">REC</button>
+        <button id="tbtn-gren" class="tbtn" type="button">GRAN</button>
+        <button id="tbtn-next" class="tbtn" type="button">ARMA</button>
+        <button id="tbtn-pause" class="tbtn" type="button" aria-label="Pausa">II</button>
+      </div>
+    </div>
+
+    <!-- Modal de Mejora cada 3 oleadas -->
+    <div id="upgrade-modal" class="overlay hidden">
+      <div class="overlay-card">
+        <h2 class="overlay-title">ELIGE UNA MEJORA</h2>
+        <p class="overlay-subtitle">Pulsa [1], [2] o [3] o haz clic para continuar la oleada.</p>
+        <div id="upgrade-options" class="upgrade-options">
+          <button type="button" class="upgrade-btn" data-idx="0"></button>
+          <button type="button" class="upgrade-btn" data-idx="1"></button>
+          <button type="button" class="upgrade-btn" data-idx="2"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

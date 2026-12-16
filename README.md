@@ -1,0 +1,108 @@
+# TOROID ZERO
+
+![TOROID ZERO Banner](assets/banner.jpg)
+
+FPS de supervivencia zombie **2.5D** construido en **Vanilla HTML5, CSS3 y JavaScript (ES6+)** sin dependencias externas ni bundlers, diseñado para correr fluido incluso en hardware modesto.
+
+## Características Principales
+
+- **Motor Raycasting 2.5D por Framebuffer**: Renderizado directo sobre `Uint32Array` (`240×150`, `320×200` o `480×300` configurable, escalado *pixel-perfect*) con una única llamada `putImageData()` por frame.
+- **Menú de Ajustes y Modo PC Antigua (`O`)**: Permite activar/desactivar *Floor Casting*, *Dithering Bayer 4×4*, partículas/sangre y *Scanlines CRT*, además de ajustar resolución, sensibilidad, volumen y *skins* de armas desbloqueables por oleada (`localStorage`).
+- **PWA y Controles Táctiles (Móvil)**: Instalable como app offline en Android; detecta pantallas táctiles automáticamente para mostrar joystick virtual, botones y **auto-disparo** opcional.
+- **Niebla + Dithering Bayer 4×4 + Múltiples LUTs**: 3 tablas de iluminación (Normal, Carmesí a las 50 bajas y Peligro con baja salud), *Floor Casting* por sectores, bordes oscurecidos, sangre persistente, trazadoras/casquillos, píxeles *fullbright* y *muzzle flash*.
+- **Espacio Toroidal Continuo (`64×64`) en 4 Sectores**: Mapa sin bordes dividido en 4 zonas temáticas (`SEC-A..D`) con muros agrietados destruibles, cajas eléctricas aturdidoras y balizas de suministros cada 3 oleadas.
+- **Modos de Juego y Mejoras**: Modos **Normal**, **Apagón** (`MAX_DEPTH = 6`) y **Gun Game**, más mejoras pasivas elegibles cada 3 oleadas.
+- **IA con Flow Field Local (BFS) + Aliado Temporal "KENNY / JOSHUA"**: Hordas sin atascos (*Object Pooling*) y refuerzo aliado con AK-47 durante 60 segundos (con 30s de descanso) al alcanzar 100 bajas, racha x25 o salud ≤ 50%.
+- **Audio y Música Dubstep Reactiva (Web Audio API)**: Efectos espacializados (`StereoPannerNode`) y música *dark dubstep* a 140 BPM que intensifica *hi-hats* y filtro al correr o en racha.
+- **Zonas de Impacto y Finisher**:
+  - **Headshot**: `3.2×` de daño + puntuación extra y racha crítica.
+  - **Pecho**: `0.75×` de daño.
+  - **Piernas**: `0.45×` de daño y ralentización temporal.
+  - **Ejecución con Cuchillo (`[1]`)**: Rematar a un zombie aturdido o cojo otorga `+12 HP`, `+30 Energía`, munición y *hitstop*.
+
+## Arsenal y Desbloqueos
+
+| Tecla | Arma | Desbloqueo | Características |
+| :--- | :--- | :--- | :--- |
+| `1` | **Cuchillo de combate** | Inicial | Cuerpo a cuerpo, sin munición |
+| `2` | **Desert Eagle .50** | Inicial | Semiautomática, alta precisión |
+| `3` | **AK-47** | 10 bajas | Automática, cargador de 30 balas |
+| `4` | **Escopeta de combate** | 25 bajas | 7 perdigones, *knockback* alto y penetración (2) a quemarropa |
+| `5` | **Francotirador AWP** | 35 bajas | Mira telescópica ADS (`24°`) y penetración (hasta 3 zombies) |
+| `6` | **Lanzacohetes RPG** | 60 bajas | Proyectil explosivo en área |
+| `G` | **Granada** | Inicial (2) | Rebota en muros y detona en área (`+1` por oleada) |
+
+## Enemigos
+
+- **Walker**: Velocidad y resistencia estándar.
+- **Runner**: Rápido, menos vida y desplazamiento oscilante (aparece desde las **10 bajas**).
+- **Crawler**: Zombie bajo pegado al suelo (requiere apuntar hacia abajo).
+- **Spitter**: Escupe proyectiles ácidos a distancia con aviso previo cuando tiene línea de visión directa.
+- **Boomer**: Variante ámbar explosiva que detona en área al morir.
+- **Zombie Negro (Shadow)**: Aparece a partir de las **50 bajas** (progresivo de 1 hasta 5 activos). Alta velocidad, mucha vida y gran resistencia al retroceso.
+- **Mini-Jefe de Sector**: Aparece cada **5 oleadas** (`1.25×` tamaño, gran salud y recompensa garantizada).
+
+## Controles
+
+- **`WASD`**: Moverse (con *wall sliding*)
+- **`Shift`**: Correr (consume barra de Energía)
+- **`Ratón` / `Flechas`**: Apuntar (horizontal y vertical)
+- **`Clic Izquierdo` / `Espacio`**: Disparar / Acuchillar
+- **`Clic Derecho`**: Zoom / Apuntar con mira (ADS)
+- **`R`**: Recargar (recarga táctica más rápida con bala en recámara)
+- **`1`–`6` o `Rueda del ratón`**: Cambiar de arma
+- **`B`**: Alternar modo **Auto / Ráfaga ×3** en la AK-47
+- **`G`**: Mantener para cocinar granada y soltar para lanzar
+- **`T`**: Alternar tipo de granada (**Frag** / **Pulso PEM**)
+- **`Tab`**: Mostrar/ocultar minimapa táctico (`32×32`)
+- **`F3`**: Mostrar/ocultar telemetría de rendimiento
+- **`O`**: Abrir menú de Ajustes / Rendimiento PC Antigua
+- **`P`**: Pausa
+- **`M`**: Activar/silenciar música
+- **`F` / `F11`**: Pantalla completa
+
+## Cómo Ejecutar en Local
+
+Al usar módulos ES6 (`type="module"`), necesita servirse mediante HTTP local:
+
+```bash
+cd toroid-zero
+python3 -m http.server 8080
+```
+
+Luego abre `http://localhost:8080/` en tu navegador.
+
+## Estructura del Proyecto
+
+```text
+toroid-zero/
+├── index.html          # Estructura principal, HUD, PWA y modales
+├── manifest.webmanifest# Manifiesto PWA (instalable en Android / pantalla completa)
+├── sw.js               # Service Worker offline para caché de estáticos
+├── LICENSE             # Licencia GNU GPLv3
+├── README.md           # Documentación del proyecto
+├── assets/
+│   └── banner.jpg      # Banner principal del repositorio
+├── icons/
+│   └── icon.svg        # Icono vectorial de la app
+├── css/
+│   └── style.css       # Estilos Mobile-First, HUD y controles táctiles
+└── src/
+    ├── main.js         # Bucle principal, controles, rachas y estado
+    ├── map.js          # Mapa toroidal 64x64 y generador
+    ├── assets.js       # Texturas y sprites procedurales en Uint32Array
+    ├── renderer.js     # Motor 2.5D, LUT de niebla, Floor Casting y Z-buffer
+    ├── player.js       # Movimiento, sprint, colisiones y ADS suave
+    ├── weapons.js      # Arsenal, hitscan, penetración, granadas y RPG
+    ├── enemies.js      # Pool de enemigos, Flow Field BFS, cajas y props
+    ├── audio.js        # Efectos espacializados y música dubstep procedural
+    └── touch.js        # Controles táctiles multi-touch para móviles
+```
+
+## Créditos
+
+- **Creador, desarrollo y diseño**: [Kenny Waddell](https://github.com/KennyWaddell)
+
+## Licencia
+
+Este proyecto está bajo la licencia **GNU General Public License v3.0 (GPLv3)**. Consulta el archivo [LICENSE](LICENSE) para más detalles.
