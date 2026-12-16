@@ -893,7 +893,7 @@ export class Renderer {
     const h = this.height;
     const buf = this.buf32;
     const ox = 6;
-    const oy = 26;
+    const oy = 32;
     if (ox + 34 >= w || oy + 34 >= h) return;
 
     const px = Math.floor(player.x);

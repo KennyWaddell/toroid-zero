@@ -1,10 +1,12 @@
-const CACHE_NAME = 'toroid-zero-v1.0.0';
+const CACHE_NAME = 'toroid-zero-v1.1.0';
 
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icons/icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
   './css/style.css',
   './src/main.js',
   './src/map.js',

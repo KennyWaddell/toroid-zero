@@ -61,6 +61,7 @@ const finalBest = document.getElementById('final-best');
 const finalTop3 = document.getElementById('final-top3');
 const btnStart = document.getElementById('btn-start');
 const btnRestart = document.getElementById('btn-restart');
+const btnInstallPwa = document.getElementById('btn-install-pwa');
 const btnOpenSettings = document.getElementById('btn-open-settings');
 const modeButtons = document.querySelectorAll('.mode-btn');
 
@@ -337,8 +338,13 @@ function triggerHitMarker(zone) {
 
 function toggleFullscreen() {
   if (!document.fullscreenElement) {
-    container.requestFullscreen?.().catch(() => {});
+    container.requestFullscreen?.().then(() => {
+      if (TouchControls.isTouchDevice()) {
+        screen.orientation?.lock?.('landscape').catch(() => {});
+      }
+    }).catch(() => {});
   } else {
+    screen.orientation?.unlock?.();
     document.exitFullscreen?.().catch(() => {});
   }
 }
@@ -614,7 +620,14 @@ function startGame() {
   btnRestart.classList.add('hidden');
   overlay.classList.add('hidden');
   settingsModal.classList.add('hidden');
-  if (!showTouch) canvas.requestPointerLock?.();
+  if (!showTouch) {
+    canvas.requestPointerLock?.();
+  } else if (!document.fullscreenElement) {
+    // En móvil, intentar pantalla completa + orientación horizontal al iniciar
+    container.requestFullscreen?.().then(() => {
+      screen.orientation?.lock?.('landscape').catch(() => {});
+    }).catch(() => {});
+  }
 }
 
 function restartGame() {
@@ -1252,6 +1265,27 @@ applySettingsToEngine();
 enemyMgr.reset();
 renderFrame(0.016);
 requestAnimationFrame(loop);
+
+let deferredPwaPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+  btnInstallPwa.classList.remove('hidden');
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredPwaPrompt = null;
+  btnInstallPwa.classList.add('hidden');
+});
+
+btnInstallPwa.addEventListener('click', async () => {
+  if (!deferredPwaPrompt) return;
+  deferredPwaPrompt.prompt();
+  await deferredPwaPrompt.userChoice.catch(() => {});
+  deferredPwaPrompt = null;
+  btnInstallPwa.classList.add('hidden');
+});
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

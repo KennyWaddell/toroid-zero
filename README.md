@@ -4,6 +4,15 @@
 
 FPS de supervivencia zombie **2.5D** construido en **Vanilla HTML5, CSS3 y JavaScript (ES6+)** sin dependencias externas ni bundlers, diseñado para correr fluido incluso en hardware modesto.
 
+## Jugar Online (GitHub Pages)
+
+Puedes jugarlo directamente desde el navegador (PC o móvil) en:
+- **[https://kennywaddell.github.io/toroid-zero/](https://kennywaddell.github.io/toroid-zero/)**
+
+### Instalar como App (PWA)
+- **Android (Chrome)**: Abre el enlace de GitHub Pages, pulsa el botón **`INSTALAR APP (PWA)`** en el menú inicial (o en el menú `⋮` del navegador → *Instalar aplicación* / *Añadir a pantalla de inicio*). Se abrirá en pantalla completa y modo horizontal, y funcionará **sin internet**.
+- **iOS (Safari)**: Abre el enlace → icono **Compartir** → *Añadir a pantalla de inicio*.
+
 ## Características Principales
 
 - **Motor Raycasting 2.5D por Framebuffer**: Renderizado directo sobre `Uint32Array` (`240×150`, `320×200` o `480×300` configurable, escalado *pixel-perfect*) con una única llamada `putImageData()` por frame.
@@ -84,7 +93,9 @@ toroid-zero/
 ├── assets/
 │   └── banner.jpg      # Banner principal del repositorio
 ├── icons/
-│   └── icon.svg        # Icono vectorial de la app
+│   ├── icon.svg        # Icono vectorial de la app
+│   ├── icon-192.png    # Icono PWA 192x192 (Android)
+│   └── icon-512.png    # Icono PWA 512x512 (Android)
 ├── css/
 │   └── style.css       # Estilos Mobile-First, HUD y controles táctiles
 └── src/
