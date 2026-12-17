@@ -630,6 +630,7 @@ export class Renderer {
     const h = this.height;
     const buf = this.buf32;
     const maxDepth = this.maxDepth;
+    const zoomScale = BASE_FOV_TAN / Math.tan(player.fov * 0.5);
 
     this.allyDraw.visible = false;
 

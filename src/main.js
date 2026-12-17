@@ -47,7 +47,7 @@ const slot3El = document.getElementById('slot-3');
 const slot4El = document.getElementById('slot-4');
 const slot5El = document.getElementById('slot-5');
 const slot6El = document.getElementById('slot-6');
-const APP_VERSION = 'v1.4.1';
+const APP_VERSION = 'v1.4.2';
 
 const btnPause = document.getElementById('btn-pause');
 const btnSettings = document.getElementById('btn-settings');
