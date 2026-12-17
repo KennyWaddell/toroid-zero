@@ -4,6 +4,7 @@
  */
 
 import { DESTRUCTIBLE_WALL, ELECTRIC_BOX, MAP_MASK, getCell, toroidalDelta, toroidalDistSq, wrapCoord } from './map.js';
+import { t } from './i18n.js';
 
 export const SLOT_ORDER = ['knife', 'deagle', 'ak47', 'shotgun', 'sniper', 'rpg'];
 const MAX_GRENADES = 4;
@@ -143,22 +144,22 @@ export class WeaponSystem {
     if (target === 'ak47') {
       const n = customAmount > 0 ? customAmount * 3 : 20 * mul;
       inv.ak47.reserve += n;
-      return `+${n} BALAS AK-47`;
+      return t('ammoAk', { n });
     }
     if (target === 'shotgun') {
       const n = customAmount > 0 ? Math.max(2, customAmount) : 4 * mul;
       inv.shotgun.reserve += n;
-      return `+${n} CARTUCHOS`;
+      return t('ammoShotgun', { n });
     }
     if (target === 'sniper') {
       const n = customAmount > 0 ? Math.max(2, customAmount) : 5 * mul;
       inv.sniper.reserve += n;
-      return `+${n} BALAS SNIPER`;
+      return t('ammoSniper', { n });
     }
     if (target === 'rpg') {
       const n = customAmount > 0 ? 1 : 1 * mul;
       inv.rpg.reserve += n;
-      return `+${n} COHETE RPG`;
+      return t('ammoRpg', { n });
     }
     const n = customAmount > 0 ? customAmount : 7 * mul;
     inv.deagle.reserve += n;
@@ -167,7 +168,7 @@ export class WeaponSystem {
       if (this.unlocked.shotgun) inv.shotgun.reserve += 2 * mul;
       if (this.unlocked.sniper) inv.sniper.reserve += 2 * mul;
     }
-    return `+${n} BALAS .50`;
+    return t('ammoDeagle', { n });
   }
 
   startReload(audio) {

@@ -4,10 +4,11 @@
 
 FPS de supervivencia zombie **2.5D** construido en **Vanilla HTML5, CSS3 y JavaScript (ES6+)** sin dependencias externas ni bundlers, diseñado para correr fluido incluso en hardware modesto.
 
-## Jugar Online (GitHub Pages)
+## Jugar Online (GitHub Pages e Itch.io)
 
 Puedes jugarlo directamente desde el navegador (PC o móvil) en:
-- **[https://kennywaddell.github.io/toroid-zero/](https://kennywaddell.github.io/toroid-zero/)**
+- **GitHub Pages (PWA)**: **[https://kennywaddell.github.io/toroid-zero/](https://kennywaddell.github.io/toroid-zero/)**
+- **Itch.io**: **[https://kennywaddell.itch.io/toroid-zero](https://kennywaddell.itch.io/toroid-zero)**
 
 ### Instalar como App (PWA)
 - **Android (Chrome)**: Abre el enlace de GitHub Pages, pulsa el botón **`INSTALAR APP (PWA)`** en el menú inicial (o en el menú `⋮` del navegador → *Instalar aplicación* / *Añadir a pantalla de inicio*). Se abrirá en pantalla completa y modo horizontal, y funcionará **sin internet**.
@@ -17,7 +18,8 @@ Puedes jugarlo directamente desde el navegador (PC o móvil) en:
 
 - **Motor Raycasting 2.5D por Framebuffer**: Renderizado directo sobre `Uint32Array` (`240×150`, `320×200` o `480×300` configurable, escalado *pixel-perfect*) con una única llamada `putImageData()` por frame.
 - **Menú de Ajustes y Modo PC Antigua (`O`)**: Permite activar/desactivar *Floor Casting*, *Dithering Bayer 4×4*, partículas/sangre y *Scanlines CRT*, además de ajustar resolución, sensibilidad, volumen y *skins* de armas desbloqueables por oleada (`localStorage`).
-- **PWA y Controles Táctiles (Móvil)**: Instalable como app offline en Android; detecta pantallas táctiles automáticamente para mostrar joystick virtual, botones y **auto-disparo** opcional.
+- **PWA, Bilingüe (ES/EN) y Controles Táctiles (Móvil)**: Instalable como app offline en Android; selector de idioma **Español / Inglés**, joystick virtual panorámico sin bordes negros y **auto-disparo** opcional.
+- **Anomalías Climáticas Dinámicas**: Lluvia toroidal, tormentas eléctricas con relámpagos y truenos procedurales, lluvia de cenizas y bombardeos de sector.
 - **Niebla + Dithering Bayer 4×4 + Múltiples LUTs**: 3 tablas de iluminación (Normal, Carmesí a las 50 bajas y Peligro con baja salud), *Floor Casting* por sectores, bordes oscurecidos, sangre persistente, trazadoras/casquillos, píxeles *fullbright* y *muzzle flash*.
 - **Espacio Toroidal Continuo (`64×64`) en 4 Sectores**: Mapa sin bordes dividido en 4 zonas temáticas (`SEC-A..D`) con muros agrietados destruibles, cajas eléctricas aturdidoras y balizas de suministros cada 3 oleadas.
 - **Modos de Juego y Mejoras**: Modos **Normal**, **Apagón** (`MAX_DEPTH = 6`) y **Gun Game**, más mejoras pasivas elegibles cada 3 oleadas.

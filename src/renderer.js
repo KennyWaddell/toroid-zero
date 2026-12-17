@@ -10,6 +10,7 @@ import { MAP_MASK, getCell, toroidalDelta, toroidalDistSq } from './map.js';
 import { TEX_SIZE, WEAPON_W, WEAPON_H } from './assets.js';
 
 export const DEFAULT_MAX_DEPTH = 12;
+const BASE_FOV_TAN = Math.tan(((66 * Math.PI) / 180) * 0.5);
 const FOG_LEVELS = 32;
 const MAX_SPRITES = 160;
 const MAX_PARTICLES = 64;
@@ -270,14 +271,16 @@ export class Renderer {
     const dirX = Math.cos(player.angle);
     const dirY = Math.sin(player.angle);
     const fovFactor = Math.tan(player.fov * 0.5);
-    const planeX = -dirY * fovFactor;
-    const planeY = dirX * fovFactor;
+    const zoomScale = BASE_FOV_TAN / fovFactor;
+    const planeScale = fovFactor * ((w / h) / 1.6);
+    const planeX = -dirY * planeScale;
+    const planeY = dirX * planeScale;
 
     const rayDirX0 = dirX - planeX;
     const rayDirY0 = dirY - planeY;
     const rayDirX1 = dirX + planeX;
     const rayDirY1 = dirY + planeY;
-    const posZ = 0.5 * h;
+    const posZ = 0.5 * h * zoomScale;
     const floors = this.assets.floors;
     const lut = this.activeLut;
     const isCrimson = this.activeLut === this.lutCrimson;
@@ -435,7 +438,7 @@ export class Renderer {
 
       if (hit === 0 || perpWallDist >= maxDepth) continue;
 
-      const lineHeight = (h / perpWallDist) | 0;
+      const lineHeight = ((h * zoomScale) / perpWallDist) | 0;
       let drawStart = ((-lineHeight) >> 1) + horizon;
       let drawEnd = (lineHeight >> 1) + horizon;
       if (drawStart < 0) drawStart = 0;
@@ -511,7 +514,7 @@ export class Renderer {
     // 6. Minimapa táctico 32x32 en el framebuffer
     this.markExplored(player.x, player.y);
     if (this.showMinimap) {
-      this.renderMinimap(grid, player, ally, beacon);
+      this.renderMinimap(grid, player, ally, beacon, enemies);
     }
 
     // 7. Post-procesado ligero: aberración cromática 1px y Scanlines CRT
@@ -776,7 +779,7 @@ export class Renderer {
 
       const spriteScreenX = ((w * 0.5) * (1 + transformX / transformY)) | 0;
       const bossScale = isEnemy && ent.type === 'boss' ? 1.25 : 1.0;
-      const spriteHeight = Math.abs(((h / transformY) * bossScale) | 0);
+      const spriteHeight = Math.abs((((h * zoomScale) / transformY) * bossScale) | 0);
       const spriteWidth = spriteHeight;
 
       const hoverOffset = isEnemy && ent.type === 'flyer'
@@ -973,7 +976,7 @@ export class Renderer {
     }
   }
 
-  renderMinimap(grid, player, ally, beacon) {
+  renderMinimap(grid, player, ally, beacon, enemies = null) {
     const w = this.width;
     const h = this.height;
     const buf = this.buf32;
@@ -1016,6 +1019,21 @@ export class Renderer {
       const ay = (Math.round(toroidalDelta(player.y, ally.y)) + 16) | 0;
       if (ax >= 0 && ax < 32 && ay >= 0 && ay < 32) {
         buf[(oy + ay) * w + ox + ax] = 0xfff89838;
+      }
+    }
+    if (enemies) {
+      let activeCount = 0;
+      for (let i = 0; i < enemies.length; i++) {
+        if (enemies[i].active) activeCount++;
+      }
+      if (activeCount > 0 && activeCount <= 3 && blink) {
+        for (let i = 0; i < enemies.length; i++) {
+          const e = enemies[i];
+          if (!e.active) continue;
+          const ex = Math.max(0, Math.min(31, (Math.round(toroidalDelta(player.x, e.x)) + 16) | 0));
+          const ey = Math.max(0, Math.min(31, (Math.round(toroidalDelta(player.y, e.y)) + 16) | 0));
+          buf[(oy + ey) * w + ox + ex] = 0xff481de1;
+        }
       }
     }
     buf[(oy + 16) * w + ox + 16] = 0xffffffff;

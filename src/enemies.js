@@ -5,6 +5,7 @@
 
 import { ELECTRIC_BOX, MAP_MASK, getCell, getSector, hasLineOfSight, toroidalDelta, toroidalDistSq, wrapCell, wrapCoord } from './map.js';
 import { DEFAULT_MAX_DEPTH } from './renderer.js';
+import { t } from './i18n.js';
 
 export const MAX_ENEMIES = 48;
 export const MAX_PICKUPS = 24;
@@ -58,6 +59,7 @@ export class Enemy {
     this.spitWindup = 0;
     this.hitFlashTimer = 0;
     this.groanTimer = 1 + Math.random() * 4;
+    this.farTimer = 0;
 
     const waveScale = 1 + (wave - 1) * 0.08;
     if (type === 'boss') {
@@ -725,6 +727,27 @@ export class EnemyManager {
       const dy = toroidalDelta(e.y, player.y);
       const dist = Math.hypot(dx, dy);
 
+      // Si un zombie queda lejos o atascado demasiado tiempo (>10s a >13 celdas), reubicarlo cerca
+      if (dist > 13.5) {
+        e.farTimer += dt;
+        if (e.farTimer >= 10) {
+          e.farTimer = 0;
+          for (let attempt = 0; attempt < 16; attempt++) {
+            const ang = player.angle + Math.PI + (Math.random() - 0.5) * 2.2;
+            const r = 6.5 + Math.random() * 4.0;
+            const nx = wrapCoord(player.x + Math.cos(ang) * r);
+            const ny = wrapCoord(player.y + Math.sin(ang) * r);
+            if (getCell(grid, nx, ny) === 0) {
+              e.x = Math.floor(nx) + 0.5;
+              e.y = Math.floor(ny) + 0.5;
+              break;
+            }
+          }
+        }
+      } else {
+        e.farTimer = 0;
+      }
+
       e.groanTimer -= dt;
       if (e.groanTimer <= 0) {
         e.groanTimer = 3.5 + Math.random() * 5;
@@ -915,7 +938,7 @@ export class EnemyManager {
         weapons.grenades = Math.min(4, weapons.grenades + 1);
         const ammoMsg = weapons.addAmmoFromPickup(true);
         audio.playUnlock();
-        onPickup(`BALIZA: +35 HP · +1 GRANADA · ${ammoMsg}`);
+        onPickup(t('beaconPickup', { ammo: ammoMsg }));
       }
     }
 

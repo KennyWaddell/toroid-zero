@@ -42,7 +42,7 @@ html, body {
 #game {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   display: block;
@@ -727,9 +727,9 @@ html, body {
 .tbtn {
   height: 44px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(12, 14, 18, 0.58);
-  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(12, 14, 18, 0.25);
+  color: rgba(255, 255, 255, 0.78);
   font-family: inherit;
   font-size: 0.68rem;
   font-weight: 700;
@@ -738,8 +738,8 @@ html, body {
 
 .tbtn-fire {
   grid-column: span 2;
-  background: rgba(225, 29, 72, 0.55);
-  border-color: rgba(225, 29, 72, 0.9);
+  background: rgba(225, 29, 72, 0.28);
+  border-color: rgba(225, 29, 72, 0.58);
 }
 
 .tbtn.active {

@@ -47,7 +47,7 @@ const slot3El = document.getElementById('slot-3');
 const slot4El = document.getElementById('slot-4');
 const slot5El = document.getElementById('slot-5');
 const slot6El = document.getElementById('slot-6');
-const APP_VERSION = 'v1.4.0';
+const APP_VERSION = 'v1.4.1';
 
 const btnPause = document.getElementById('btn-pause');
 const btnSettings = document.getElementById('btn-settings');
@@ -295,16 +295,24 @@ function isSkinUnlocked(skin) {
   return true;
 }
 
-function applySettingsToEngine() {
-  const [rw, rh] =
+function updateDynamicResolution() {
+  const rh =
     settings.resolution === '480x300'
-      ? [480, 300]
+      ? 300
       : settings.resolution === '240x150'
-        ? [240, 150]
-        : [320, 200];
+        ? 150
+        : 200;
+  const cw = container.clientWidth || window.innerWidth || 16;
+  const ch = container.clientHeight || window.innerHeight || 10;
+  const ratio = Math.max(1.2, Math.min(2.4, cw / ch));
+  const rw = Math.max(160, Math.round(rh * ratio));
   if (renderer.width !== rw || renderer.height !== rh) {
     renderer.setResolution(rw, rh);
   }
+}
+
+function applySettingsToEngine() {
+  updateDynamicResolution();
   renderer.enableFloorCasting = settings.floor;
   renderer.enableDithering = settings.dither;
   renderer.enableParticles = settings.particles;
@@ -317,8 +325,9 @@ function applySettingsToEngine() {
   const isLowEnd = !settings.floor && !settings.dither && !settings.particles;
   renderer.showMinimap = !isLowEnd;
   enemyMgr.maxActiveCap = isLowEnd ? 16 : 48;
+  const baseDepth = settings.resolution === '480x300' ? 17 : DEFAULT_MAX_DEPTH;
   if (gameMode !== 'blackout') {
-    renderer.maxDepth = isLowEnd ? 9 : DEFAULT_MAX_DEPTH;
+    renderer.maxDepth = isLowEnd ? 9 : baseDepth;
   }
 
   player.sensitivity = settings.sens * 0.0001;
@@ -338,7 +347,7 @@ function applySettingsToEngine() {
   optSens.value = String(settings.sens);
   optVolume.value = String(settings.volume);
   optSkin.value = chosenSkin;
-  skinStatusEl.textContent = `Oleada máx: ${stats.bestWave}`;
+  skinStatusEl.textContent = t('skinMaxWave', { n: stats.bestWave });
 
   for (let i = 0; i < optSkin.options.length; i++) {
     const op = optSkin.options[i];
@@ -960,7 +969,15 @@ function refreshLanguageUi() {
     btnStart.textContent = t('btnPlay');
   }
   lastHud.wName = null;
+  lastHud.sector = null;
+  if (skinStatusEl) skinStatusEl.textContent = t('skinMaxWave', { n: stats.bestWave });
+  updateHud();
 }
+
+window.addEventListener('resize', () => {
+  updateDynamicResolution();
+  if (!isRunning) renderFrame(0.016);
+});
 
 if (appVersionEl) appVersionEl.textContent = APP_VERSION;
 if (btnLang) {
@@ -1194,7 +1211,7 @@ function setHudText(key, el, val) {
 
 function updateHud() {
   const sec = getSector(player.x, player.y);
-  setHudText('sector', hudSector, `${sec.code} · ${sec.name}`);
+  setHudText('sector', hudSector, `${sec.code} · ${t(`sec${sec.index}`)}`);
   setHudText('wave', hudWave, String(enemyMgr.wave));
   setHudText('enemies', hudEnemies, String(enemyMgr.getActiveCount()));
   setHudText('kills', hudKills, String(kills));
@@ -1322,7 +1339,7 @@ function loop(timestamp) {
 
       // Profundidad dinámica según resolución, Modo Apagón, SEC-C y Mutador Niebla Ácida
       const isLowEnd = !settings.floor && !settings.dither && !settings.particles;
-      const baseDepth = settings.res === '480x300' ? 17 : DEFAULT_MAX_DEPTH;
+      const baseDepth = settings.resolution === '480x300' ? 17 : DEFAULT_MAX_DEPTH;
       let effDepth = gameMode === 'blackout' ? 6 : isLowEnd ? 9 : baseDepth;
       if (getSector(player.x, player.y).index === 2) effDepth -= 2;
       if (enemyMgr.mutator === 'acid_fog') effDepth -= 3;
@@ -1493,7 +1510,7 @@ function loop(timestamp) {
         if (lastWave % 5 === 0) {
           if (enemyMgr.spawnBoss(grid, player, lastWave)) {
             audio.playBossRoar();
-            showStreakBanner(t('bossWave', { sector: getSector(player.x, player.y).name }));
+            showStreakBanner(t('bossWave', { sector: t(`sec${getSector(player.x, player.y).index}`) }));
           }
         }
 
@@ -1578,6 +1595,11 @@ if ('serviceWorker' in navigator) {
 }
 
 if (btnUpdatePwa) {
+  const inIframe = (() => { try { return window.self !== window.top; } catch { return true; } })();
+  const isStandalonePwa = Boolean(window.matchMedia?.('(display-mode: standalone)').matches || navigator?.standalone === true);
+  if (inIframe || !isStandalonePwa) {
+    btnUpdatePwa.classList.add('hidden');
+  }
   btnUpdatePwa.addEventListener('click', async () => {
     if (!('serviceWorker' in navigator)) {
       window.location.reload();
