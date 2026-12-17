@@ -791,6 +791,15 @@ export class EnemyManager {
           const mLen = Math.hypot(moveX, moveY) || 1;
           moveX /= mLen;
           moveY /= mLen;
+        } else if (e.type === 'walker' && dist > 1.6) {
+          const flank = ((i % 5) - 2) * 0.16;
+          const ox = moveX;
+          const oy = moveY;
+          moveX = ox - oy * flank;
+          moveY = oy + ox * flank;
+          const mLen = Math.hypot(moveX, moveY) || 1;
+          moveX /= mLen;
+          moveY /= mLen;
         }
       }
 
@@ -802,10 +811,10 @@ export class EnemyManager {
         const sdx = toroidalDelta(other.x, e.x);
         const sdy = toroidalDelta(other.y, e.y);
         const sdSq = sdx * sdx + sdy * sdy;
-        if (sdSq > 0.0001 && sdSq < 0.36) {
+        if (sdSq > 0.0001 && sdSq < 0.56) {
           const sd = Math.sqrt(sdSq);
-          sepX += (sdx / sd) * (0.6 - sd);
-          sepY += (sdy / sd) * (0.6 - sd);
+          sepX += (sdx / sd) * (0.75 - sd);
+          sepY += (sdy / sd) * (0.75 - sd);
         }
       }
 

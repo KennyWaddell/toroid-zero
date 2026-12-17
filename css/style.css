@@ -476,16 +476,47 @@ html, body {
   font-size: 0.82rem;
 }
 
-.controls-list {
-  list-style: none;
+.controls-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem 0.65rem;
   text-align: left;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: #cbd5e1;
-  line-height: 1.6;
-  margin-bottom: 1.15rem;
-  padding: 0.65rem;
-  background: rgba(0, 0, 0, 0.35);
-  border-radius: 4px;
+  margin-bottom: 1rem;
+  padding: 0.65rem 0.75rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.controls-grid div {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.controls-grid kbd {
+  display: inline-block;
+  padding: 0.1rem 0.36rem;
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+@media (pointer: coarse) and (hover: none) {
+  .controls-grid {
+    display: none;
+  }
 }
 
 .btn-primary {

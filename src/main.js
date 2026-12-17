@@ -3,7 +3,7 @@
  * granadas cocinables, skins/estadísticas en localStorage y aliado KENNY.
  */
 
-import { generateMap, getSector, toroidalDelta } from './map.js';
+import { generateMap, getCell, getSector, toroidalDelta, wrapCoord } from './map.js';
 import { applyWeaponSkin, createAssets } from './assets.js';
 import { DEFAULT_MAX_DEPTH, Renderer } from './renderer.js';
 import { Player } from './player.js';
@@ -47,7 +47,7 @@ const slot3El = document.getElementById('slot-3');
 const slot4El = document.getElementById('slot-4');
 const slot5El = document.getElementById('slot-5');
 const slot6El = document.getElementById('slot-6');
-const APP_VERSION = 'v1.3.3';
+const APP_VERSION = 'v1.4.0';
 
 const btnPause = document.getElementById('btn-pause');
 const btnSettings = document.getElementById('btn-settings');
@@ -163,6 +163,10 @@ let hitstopTimer = 0;
 let lastWave = 1;
 let activeWeather = 'clear';
 let lightningCooldown = 0;
+let bombCooldown = 0;
+let pendingBomb = null;
+let swReg = null;
+let reloadingForUpdate = false;
 let bestScore = loadBestScore();
 
 let lastTime = 0;
@@ -705,6 +709,8 @@ function startGame() {
     lastWave = 1;
     activeWeather = 'clear';
     lightningCooldown = 0;
+    bombCooldown = 0;
+    pendingBomb = null;
     renderer.setWeather('clear');
     audio.setWeatherRain(false);
     isGameOver = false;
@@ -957,7 +963,6 @@ function refreshLanguageUi() {
 }
 
 if (appVersionEl) appVersionEl.textContent = APP_VERSION;
-refreshLanguageUi();
 if (btnLang) {
   btnLang.addEventListener('click', () => {
     setLang(getLang() === 'es' ? 'en' : 'es');
@@ -1315,9 +1320,10 @@ function loop(timestamp) {
         if (comboTimer <= 0) comboCount = 0;
       }
 
-      // Profundidad dinámica según Modo Apagón, SEC-C (Subterráneo) y Mutador Niebla Ácida
+      // Profundidad dinámica según resolución, Modo Apagón, SEC-C y Mutador Niebla Ácida
       const isLowEnd = !settings.floor && !settings.dither && !settings.particles;
-      let effDepth = gameMode === 'blackout' ? 6 : isLowEnd ? 9 : DEFAULT_MAX_DEPTH;
+      const baseDepth = settings.res === '480x300' ? 17 : DEFAULT_MAX_DEPTH;
+      let effDepth = gameMode === 'blackout' ? 6 : isLowEnd ? 9 : baseDepth;
       if (getSector(player.x, player.y).index === 2) effDepth -= 2;
       if (enemyMgr.mutator === 'acid_fog') effDepth -= 3;
       renderer.maxDepth = Math.max(5, effDepth);
@@ -1333,6 +1339,45 @@ function loop(timestamp) {
           lightningCooldown = 4 + Math.random() * 6;
           renderer.triggerLightning();
           audio.playThunder();
+        }
+      } else if (activeWeather === 'bomb') {
+        if (pendingBomb) {
+          pendingBomb.timer -= dt;
+          if (pendingBomb.timer <= 0) {
+            const b = pendingBomb;
+            pendingBomb = null;
+            const bRes = weapons.explodeAt(
+              b.x,
+              b.y,
+              3.2,
+              130,
+              grid,
+              enemyMgr.enemies,
+              player,
+              renderer,
+              audio,
+              handleEnemyKilled,
+              applyPlayerDamage,
+              () => enemyMgr.invalidateFlowField()
+            );
+            if (bRes && bRes.points > 0) {
+              score += bRes.points;
+              checkScoreMilestones();
+            }
+          }
+        } else {
+          bombCooldown -= dt;
+          if (bombCooldown <= 0) {
+            bombCooldown = 4 + Math.random() * 4.5;
+            const ang = Math.random() * Math.PI * 2;
+            const dist = 1.6 + Math.random() * 3.8;
+            const bx = wrapCoord(player.x + Math.cos(ang) * dist);
+            const by = wrapCoord(player.y + Math.sin(ang) * dist);
+            if (getCell(grid, bx, by) === 0) {
+              pendingBomb = { x: bx, y: by, timer: 0.75 };
+              audio.playBombWhistle();
+            }
+          }
         }
       }
 
@@ -1426,13 +1471,21 @@ function loop(timestamp) {
         }
 
         // Anomalía climática aleatoria entre oleadas
-        const weatherPool = ['clear', 'rain', 'storm', 'ash', 'rain', 'storm'];
+        const weatherPool = ['clear', 'rain', 'storm', 'ash', 'bomb', 'rain', 'storm'];
         activeWeather = weatherPool[Math.floor(Math.random() * weatherPool.length)];
         lightningCooldown = activeWeather === 'storm' ? 1.5 + Math.random() * 3.5 : 0;
+        bombCooldown = activeWeather === 'bomb' ? 2.5 + Math.random() * 2.5 : 0;
+        pendingBomb = null;
         renderer.setWeather(activeWeather);
         audio.setWeatherRain(activeWeather === 'rain' || activeWeather === 'storm');
         if (activeWeather !== 'clear') {
-          const wKey = activeWeather === 'storm' ? 'weatherStorm' : activeWeather === 'ash' ? 'weatherAsh' : 'weatherRain';
+          const wKey = activeWeather === 'storm'
+            ? 'weatherStorm'
+            : activeWeather === 'ash'
+              ? 'weatherAsh'
+              : activeWeather === 'bomb'
+                ? 'weatherBomb'
+                : 'weatherRain';
           showCallout(t(wKey), 'legs');
         }
 
@@ -1466,6 +1519,7 @@ function loop(timestamp) {
 }
 
 applySettingsToEngine();
+refreshLanguageUi();
 enemyMgr.reset();
 renderFrame(0.016);
 requestAnimationFrame(loop);
@@ -1490,9 +1544,6 @@ btnInstallPwa.addEventListener('click', async () => {
   deferredPwaPrompt = null;
   btnInstallPwa.classList.add('hidden');
 });
-
-let swReg = null;
-let reloadingForUpdate = false;
 
 function applySwUpdate(worker) {
   if (!worker) return;

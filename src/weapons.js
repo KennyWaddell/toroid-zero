@@ -186,7 +186,7 @@ export class WeaponSystem {
             ? 1.75
             : this.current === 'shotgun'
               ? 1.45
-              : 1.25;
+              : 0.75;
     const rawTimer = ammo.mag > 0 ? base * 0.72 : base;
     this.reloadTimer = Math.max(0.35, rawTimer / this.reloadSpeedMul);
     audio.playReload();

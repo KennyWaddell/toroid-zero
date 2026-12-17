@@ -96,6 +96,11 @@ export class Renderer {
       y: Math.random(),
       speed: 1.4 + Math.random() * 0.9,
     }));
+    this.stars = Array.from({ length: 40 }, () => ({
+      x: Math.random(),
+      y: Math.random() * 0.44,
+      bright: Math.random() > 0.55,
+    }));
     this.showDebug = false;
     this.debugInfo = '';
     this.setResolution(canvas.width, canvas.height);
@@ -286,7 +291,7 @@ export class Renderer {
       if (y < horizon) {
         const d = (horizon - y) / (h * 0.5);
         const shade = Math.min(255, (10 + d * 24 + flashBoost * 2) | 0);
-        const r = isCrimson || this.weather === 'ash' ? Math.min(255, shade + 14) : shade;
+        const r = isCrimson || this.weather === 'ash' || this.weather === 'bomb' ? Math.min(255, shade + 14) : shade;
         const b = isCrimson ? shade : Math.min(255, shade + 6 + boltBoost * 5);
         const g = Math.min(255, shade + boltBoost * 2);
         const col = (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
@@ -346,6 +351,19 @@ export class Renderer {
           const g = lut.g[fogBase | ((raw >>> 8) & 0xff)];
           const b = lut.b[fogBase | ((raw >>> 16) & 0xff)];
           buf[rowOffset + x] = (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
+        }
+      }
+    }
+
+    // Estrellas ligeras en el cielo antes de dibujar muros (quedan ocluidas automáticamente)
+    if (this.enableParticles && this.weather !== 'storm' && this.weather !== 'rain' && horizon > 4) {
+      const yawTurn = player.angle / (Math.PI * 2);
+      for (let i = 0; i < this.stars.length; i++) {
+        const st = this.stars[i];
+        const sx = (((((st.x - yawTurn) % 1) + 1) % 1) * w) | 0;
+        const sy = (st.y * horizon) | 0;
+        if (sx >= 0 && sx < w && sy >= 0 && sy < horizon) {
+          buf[sy * w + sx] = st.bright ? 0xffcbd5e1 : 0xff64748b;
         }
       }
     }

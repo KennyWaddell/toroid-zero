@@ -678,6 +678,23 @@ export class AudioEngine {
     src.stop(t + 1.7);
   }
 
+  playBombWhistle() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(780, t);
+    osc.frequency.exponentialRampToValueAtTime(210, t + 0.72);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.02, t);
+    g.gain.linearRampToValueAtTime(0.18, t + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.01, t + 0.75);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.76);
+  }
+
   playBeaconPing(pan, volume) {
     if (!this.ctx || volume <= 0.02) return;
     const t = this.ctx.currentTime;
