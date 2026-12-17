@@ -61,9 +61,9 @@ export class Enemy {
 
     const waveScale = 1 + (wave - 1) * 0.08;
     if (type === 'boss') {
-      this.hp = Math.round(520 + wave * 60);
-      this.speed = 2.15;
-      this.damage = 22;
+      this.hp = Math.round((950 + wave * 120) * waveScale);
+      this.speed = 2.65;
+      this.damage = 28;
       this.radius = 0.36;
     } else if (type === 'shadow') {
       this.hp = Math.round(210 * waveScale);

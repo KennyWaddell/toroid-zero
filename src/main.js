@@ -924,7 +924,17 @@ function handleToggleMusic() {
 
 // Eventos
 if (appVersionEl) appVersionEl.textContent = APP_VERSION;
-if (btnPause) btnPause.addEventListener('click', togglePause);
+if (btnPause) {
+  btnPause.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    togglePause();
+  }, { passive: false });
+  btnPause.addEventListener('click', (e) => {
+    e.stopPropagation();
+    togglePause();
+  });
+}
 if (hudWeaponBox) {
   hudWeaponBox.addEventListener('touchstart', (e) => {
     e.preventDefault();

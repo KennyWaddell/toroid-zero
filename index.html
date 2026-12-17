@@ -59,7 +59,6 @@
         <span class="hud-label">FPS</span>
         <span id="hud-fps" class="hud-value">60</span>
       </div>
-      <button id="btn-pause" class="btn-icon" type="button" title="Pausa (P)" aria-label="Pausa">II</button>
       <button id="btn-settings" class="btn-icon" type="button" title="Ajustes y Rendimiento (O)" aria-label="Ajustes y Rendimiento">⚙</button>
       <button id="btn-music" class="btn-icon" type="button" title="Música (M)" aria-label="Alternar música">♪ ON</button>
       <button id="btn-fullscreen" class="btn-icon" type="button" title="Pantalla completa (F)" aria-label="Pantalla completa">[ ]</button>
@@ -84,22 +83,25 @@
         </div>
       </div>
 
-      <div id="hud-weapon-box" class="hud-weapon-box" role="button" tabindex="0" title="Toca para cambiar de arma" aria-label="Cambiar de arma">
-        <div class="hud-weapon-top">
-          <span id="hud-fire-mode" class="hud-fire-mode hidden">[B] AUTO</span>
-          <span id="hud-weapon-name" class="hud-weapon-name">DESERT EAGLE</span>
-        </div>
-        <div class="hud-ammo-row">
-          <span id="hud-ammo" class="hud-ammo">7 / 28</span>
-          <span id="hud-reload-badge" class="hud-reload-badge hidden">RECARGANDO...</span>
-        </div>
-        <div class="weapon-slots">
-          <span id="slot-1" class="slot">[1] Cuchillo</span>
-          <span id="slot-2" class="slot active">[2] Deagle</span>
-          <span id="slot-3" class="slot locked">[3] AK-47 (10)</span>
-          <span id="slot-4" class="slot locked">[4] Escopeta (25)</span>
-          <span id="slot-5" class="slot locked">[5] Sniper (35)</span>
-          <span id="slot-6" class="slot locked">[6] RPG (60)</span>
+      <div class="hud-right-col">
+        <button id="btn-pause" class="btn-pause-hud" type="button" title="Pausa (P)" aria-label="Pausa">II</button>
+        <div id="hud-weapon-box" class="hud-weapon-box" role="button" tabindex="0" title="Toca para cambiar de arma" aria-label="Cambiar de arma">
+          <div class="hud-weapon-top">
+            <span id="hud-fire-mode" class="hud-fire-mode hidden">[B] AUTO</span>
+            <span id="hud-weapon-name" class="hud-weapon-name">DESERT EAGLE</span>
+          </div>
+          <div class="hud-ammo-row">
+            <span id="hud-ammo" class="hud-ammo">7 / 28</span>
+            <span id="hud-reload-badge" class="hud-reload-badge hidden">RECARGANDO...</span>
+          </div>
+          <div class="weapon-slots">
+            <span id="slot-1" class="slot">[1] Cuchillo</span>
+            <span id="slot-2" class="slot active">[2] Deagle</span>
+            <span id="slot-3" class="slot locked">[3] AK-47 (10)</span>
+            <span id="slot-4" class="slot locked">[4] Escopeta (25)</span>
+            <span id="slot-5" class="slot locked">[5] Sniper (35)</span>
+            <span id="slot-6" class="slot locked">[6] RPG (60)</span>
+          </div>
         </div>
       </div>
     </footer>
