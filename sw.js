@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toroid-zero-v1.3.1';
+const CACHE_NAME = 'toroid-zero-v1.3.3';
 
 const STATIC_ASSETS = [
   './',
@@ -17,6 +17,7 @@ const STATIC_ASSETS = [
   './src/enemies.js',
   './src/audio.js',
   './src/touch.js',
+  './src/i18n.js',
 ];
 
 self.addEventListener('install', (event) => {

@@ -11,6 +11,7 @@ import { SLOT_ORDER, WeaponSystem } from './weapons.js';
 import { EnemyManager } from './enemies.js';
 import { AudioEngine } from './audio.js';
 import { TouchControls } from './touch.js';
+import { applyStaticI18n, getLang, setLang, t } from './i18n.js';
 
 const BEST_SCORE_KEY = 'toroid_zero_best_score_v1';
 const SETTINGS_KEY = 'toroid_zero_settings_v1';
@@ -46,7 +47,7 @@ const slot3El = document.getElementById('slot-3');
 const slot4El = document.getElementById('slot-4');
 const slot5El = document.getElementById('slot-5');
 const slot6El = document.getElementById('slot-6');
-const APP_VERSION = 'v1.3.1';
+const APP_VERSION = 'v1.3.3';
 
 const btnPause = document.getElementById('btn-pause');
 const btnSettings = document.getElementById('btn-settings');
@@ -68,6 +69,7 @@ const btnStart = document.getElementById('btn-start');
 const btnRestart = document.getElementById('btn-restart');
 const btnInstallPwa = document.getElementById('btn-install-pwa');
 const btnOpenSettings = document.getElementById('btn-open-settings');
+const btnLang = document.getElementById('btn-lang');
 const appVersionEl = document.getElementById('app-version');
 const modeButtons = document.querySelectorAll('.mode-btn');
 
@@ -373,24 +375,24 @@ function toggleFullscreen() {
 function summonKenny(reason) {
   if (enemyMgr.spawnAlly(grid, player)) {
     audio.playRadioAlert();
-    showStreakBanner(`¡${enemyMgr.ally.name} AL RESCATE (60s)! · ${reason}`);
+    showStreakBanner(t('allyRescue', { name: enemyMgr.ally.name, reason }));
   }
 }
 
 const UPGRADE_POOL = [
   {
     id: 'hollow',
-    label: 'Punta Hueca (+25% daño al pecho)',
+    key: 'upgHollow',
     apply: () => { weapons.chestDmgMul += 0.25; },
   },
   {
     id: 'extmag',
-    label: 'Cargador XL (+50% capacidad y reserva, AK-47 a 45 balas)',
+    key: 'upgExtmag',
     apply: () => { weapons.applyMagUpgrade(); },
   },
   {
     id: 'scavenger',
-    label: 'Carroñero (+20% drops y +15 Salud Máx)',
+    key: 'upgScavenger',
     apply: () => {
       enemyMgr.dropBonus += 0.20;
       player.maxHp += 15;
@@ -399,7 +401,7 @@ const UPGRADE_POOL = [
   },
   {
     id: 'athlete',
-    label: 'Piernas de Acero (+12% velocidad y +25% energía)',
+    key: 'upgAthlete',
     apply: () => {
       player.speedMul += 0.12;
       player.staminaRegenMul += 0.25;
@@ -407,17 +409,17 @@ const UPGRADE_POOL = [
   },
   {
     id: 'heavy_cal',
-    label: 'Calibre Pesado (+15% daño global en todas las armas)',
+    key: 'upgHeavyCal',
     apply: () => { weapons.damageMul += 0.15; },
   },
   {
     id: 'sleight',
-    label: 'Manos Rápidas (+22% velocidad de recarga)',
+    key: 'upgSleight',
     apply: () => { weapons.reloadSpeedMul += 0.22; },
   },
   {
     id: 'pyro',
-    label: 'Pirotécnico (+2 Granadas y +20% radio explosivo)',
+    key: 'upgPyro',
     apply: () => {
       weapons.explosionRadiusMul += 0.20;
       weapons.grenades = Math.min(6, weapons.grenades + 2);
@@ -425,22 +427,22 @@ const UPGRADE_POOL = [
   },
   {
     id: 'vamp',
-    label: 'Vampirismo (+3 Salud por cada Headshot)',
+    key: 'upgVamp',
     apply: () => { player.vampOnHead += 3; },
   },
   {
     id: 'fmj',
-    label: 'Perforación FMJ (+1 enemigo atravesado en Deagle/AK/Sniper)',
+    key: 'upgFmj',
     apply: () => { weapons.bonusPenetration += 1; },
   },
   {
     id: 'headhunter',
-    label: 'Mira de Francotirador (+30% daño en Headshot)',
+    key: 'upgHeadhunter',
     apply: () => { weapons.headDmgMul += 0.30; },
   },
   {
     id: 'juggernaut',
-    label: 'Blindaje Pesado (+35 Salud Máx y +40 Salud)',
+    key: 'upgJuggernaut',
     apply: () => {
       player.maxHp += 35;
       player.heal(40);
@@ -448,7 +450,7 @@ const UPGRADE_POOL = [
   },
   {
     id: 'adrenaline',
-    label: 'Adrenalina Pura (+35% energía máx y +10% velocidad)',
+    key: 'upgAdrenaline',
     apply: () => {
       player.maxStamina = Math.round(player.maxStamina * 1.35);
       player.stamina = player.maxStamina;
@@ -457,7 +459,7 @@ const UPGRADE_POOL = [
   },
   {
     id: 'munitions',
-    label: 'Arsenal Completo (Recarga todas las armas + 2 Granadas)',
+    key: 'upgMunitions',
     apply: () => {
       weapons.addAmmoFromPickup(true);
       weapons.grenades = Math.min(6, weapons.grenades + 2);
@@ -465,7 +467,7 @@ const UPGRADE_POOL = [
   },
   {
     id: 'shockwave',
-    label: 'Carga Demolición (+12% daño global y +25% radio explosivo)',
+    key: 'upgShockwave',
     apply: () => {
       weapons.damageMul += 0.12;
       weapons.explosionRadiusMul += 0.25;
@@ -498,7 +500,7 @@ function openUpgradeModal() {
 
   currentUpgradeChoices = pickRandomUpgrades(UPGRADE_POOL, 3);
   for (let i = 0; i < 3; i++) {
-    upgradeButtons[i].textContent = `[${i + 1}] ${currentUpgradeChoices[i].label}`;
+    upgradeButtons[i].textContent = `[${i + 1}] ${t(currentUpgradeChoices[i].key)}`;
   }
   upgradeModal.classList.remove('hidden');
 }
@@ -517,30 +519,30 @@ function chooseUpgrade(idx) {
 }
 
 const STREAK_LABELS = {
-  2: '¡DOBLE!',
-  3: '¡TRIPLE!',
-  5: '¡EL MACHO!',
-  8: '¡CARNICERO!',
-  10: '¡MATADOR DE ZOMBIES!',
-  12: '¡EL PATRÓN!',
-  15: '¡ERES UNA BESTIA!',
-  18: '¡MODO RAMBO!',
-  22: '¡IMPARABLE!',
-  25: '¡MODO DIABLO!',
-  32: '¡ROBOCOP!',
-  40: '¡EXTERMINADOR!',
-  50: '¡PESADILLA VIVIENTE!',
-  60: '¡MODO DIOS!',
-  75: '¡INMORTAL!',
-  100: '¡LEYENDA ABSOLUTA!',
+  2: 'streak2',
+  3: 'streak3',
+  5: 'streak5',
+  8: 'streak8',
+  10: 'streak10',
+  12: 'streak12',
+  15: 'streak15',
+  18: 'streak18',
+  22: 'streak22',
+  25: 'streak25',
+  32: 'streak32',
+  40: 'streak40',
+  50: 'streak50',
+  60: 'streak60',
+  75: 'streak75',
+  100: 'streak100',
 };
 
 const SCORE_MILESTONES = [
-  { pts: 5000, msg: '¡5,000 PTS · CAZADOR NATO!' },
-  { pts: 15000, msg: '¡15,000 PTS · SANGRE FRÍA!' },
-  { pts: 30000, msg: '¡30,000 PTS · MÁQUINA DE MATAR!' },
-  { pts: 50000, msg: '¡50,000 PTS · REY DEL SECTOR!' },
-  { pts: 100000, msg: '¡100,000 PTS · LEYENDA DE TOROID ZERO!' },
+  { pts: 5000, key: 'score5k' },
+  { pts: 15000, key: 'score15k' },
+  { pts: 30000, key: 'score30k' },
+  { pts: 50000, key: 'score50k' },
+  { pts: 100000, key: 'score100k' },
 ];
 
 function checkScoreMilestones() {
@@ -548,7 +550,7 @@ function checkScoreMilestones() {
     nextScoreMilestoneIdx < SCORE_MILESTONES.length &&
     score >= SCORE_MILESTONES[nextScoreMilestoneIdx].pts
   ) {
-    showStreakBanner(SCORE_MILESTONES[nextScoreMilestoneIdx].msg);
+    showStreakBanner(t(SCORE_MILESTONES[nextScoreMilestoneIdx].key));
     nextScoreMilestoneIdx++;
   }
 }
@@ -573,7 +575,7 @@ function handleBoomerExplosion(bx, by) {
   );
   if (res && res.points > 0) {
     score += res.points;
-    if (res.kills >= 2) showStreakBanner('¡REACCIÓN EN CADENA!');
+    if (res.kills >= 2) showStreakBanner(t('chainReaction'));
   }
 }
 
@@ -595,7 +597,7 @@ function registerKill(zone, killedEnemy = null) {
     player.heal(25);
     weapons.addAmmoFromPickup(true);
     audio.playUnlock();
-    showStreakBanner(`¡MINI-JEFE ELIMINADO! +${bossBonus}`);
+    showStreakBanner(t('bossKilled', { pts: bossBonus }));
   }
 
   if (zone === 'head') {
@@ -605,38 +607,38 @@ function registerKill(zone, killedEnemy = null) {
     if (player.vampOnHead > 0) {
       player.heal(player.vampOnHead);
     }
-    if (headshotStreak === 3) showStreakBanner('¡CIRUJANO!');
-    else if (headshotStreak === 5) showStreakBanner('¡FRANCOTIRADOR LETAL!');
-    else if (headshotStreak === 8) showStreakBanner('¡OJO DE HALCÓN!');
-    else if (headshotStreak === 12) showStreakBanner('¡PRECISIÓN QUIRÚRGICA!');
+    if (headshotStreak === 3) showStreakBanner(t('hs3'));
+    else if (headshotStreak === 5) showStreakBanner(t('hs5'));
+    else if (headshotStreak === 8) showStreakBanner(t('hs8'));
+    else if (headshotStreak === 12) showStreakBanner(t('hs12'));
   } else {
     headshotStreak = 0;
   }
 
   if (kills === 75) {
     weapons.damageMul = Math.max(weapons.damageMul, 1.15);
-    showStreakBanner('¡MAESTRÍA DE ARSENAL (+15% DAÑO)!');
+    showStreakBanner(t('mastery1'));
   } else if (kills === 150) {
     weapons.damageMul = Math.max(weapons.damageMul, 1.35);
-    showStreakBanner('¡MAESTRÍA DE ARSENAL (+35% DAÑO)!');
+    showStreakBanner(t('mastery2'));
   } else if (kills === 120 && !player.overhealUnlocked) {
     player.overhealUnlocked = true;
-    showStreakBanner('¡SOBRECARGA VITAL (SALUD MÁX 200%)!');
+    showStreakBanner(t('overheal'));
   } else if (kills === 250) {
     weapons.damageMul = Math.max(weapons.damageMul, 1.60);
-    showStreakBanner('¡MAESTRÍA SUPREMA (+60% DAÑO)!');
+    showStreakBanner(t('mastery3'));
   } else if (STREAK_LABELS[killStreak]) {
-    showStreakBanner(STREAK_LABELS[killStreak]);
+    showStreakBanner(t(STREAK_LABELS[killStreak]));
   } else if (kills === 50) {
-    showStreakBanner('¡DESPIERTAN LOS ZOMBIES NEGROS!');
+    showStreakBanner(t('shadowsAwake'));
   }
 
   checkScoreMilestones();
 
   if (kills > 0 && kills % 100 === 0) {
-    summonKenny(`${kills} BAJAS`);
+    summonKenny(t('allyKills', { n: kills }));
   } else if (killStreak === 25) {
-    summonKenny('RACHA x25');
+    summonKenny(t('allyStreak25'));
   }
 
   if (gameMode === 'gungame') {
@@ -648,21 +650,21 @@ function registerKill(zone, killedEnemy = null) {
       inv.mag = inv.maxMag;
       inv.reserve = Math.max(inv.reserve, inv.maxMag * 3);
       audio.playUnlock();
-      showStreakBanner(`¡GUN GAME: ${nextName.toUpperCase()}!`);
+      showStreakBanner(t('gunGameNext', { wpn: nextName.toUpperCase() }));
     }
   } else {
     if (kills >= 10 && weapons.unlockWeapon('ak47')) {
       audio.playUnlock();
-      showCallout('¡DESBLOQUEADA AK-47 [3]!', 'pickup');
+      showCallout(t('unlockAk'), 'pickup');
     } else if (kills >= 25 && weapons.unlockWeapon('shotgun')) {
       audio.playUnlock();
-      showCallout('¡DESBLOQUEADA ESCOPETA [4]!', 'pickup');
+      showCallout(t('unlockShotgun'), 'pickup');
     } else if (kills >= 35 && weapons.unlockWeapon('sniper')) {
       audio.playUnlock();
-      showCallout('¡DESBLOQUEADO SNIPER [5]!', 'pickup');
+      showCallout(t('unlockSniper'), 'pickup');
     } else if (kills >= 60 && weapons.unlockWeapon('rpg')) {
       audio.playUnlock();
-      showCallout('¡DESBLOQUEADO RPG [6]!', 'pickup');
+      showCallout(t('unlockRpg'), 'pickup');
     }
   }
 }
@@ -763,10 +765,10 @@ function togglePause() {
     }
     const modeTop = loadTop5()[gameMode] || [];
     const modeBest = Math.max(score, modeTop[0] || 0);
-    overlayTitle.textContent = 'PAUSA';
-    overlaySubtitle.textContent = 'Pulsa P o el botón para volver al combate.';
+    overlayTitle.textContent = t('pauseTitle');
+    overlaySubtitle.textContent = t('pauseSubtitle');
     renderOverlayStats(modeBest, modeTop);
-    btnStart.textContent = 'CONTINUAR';
+    btnStart.textContent = t('btnContinue');
     btnRestart.classList.remove('hidden');
     overlay.classList.remove('hidden');
   } else {
@@ -835,11 +837,11 @@ function triggerGameOver() {
     bestScore = score;
     saveBestScore(bestScore);
   }
-  overlayTitle.textContent = 'HAS CAÍDO';
-  overlaySubtitle.textContent = 'La horda te superó. Ajusta tu puntería y vuelve a intentarlo.';
+  overlayTitle.textContent = t('gameOverTitle');
+  overlaySubtitle.textContent = t('gameOverSubtitle');
   renderOverlayStats(modeBest, modeTop);
   btnRestart.classList.add('hidden');
-  btnStart.textContent = 'REINTENTAR';
+  btnStart.textContent = t('btnRetry');
   overlay.classList.remove('hidden');
 }
 
@@ -856,7 +858,7 @@ function applyPlayerDamage(dmg, attackerX, attackerY) {
     player.hp = 0;
     triggerGameOver();
   } else if (player.hp <= 50) {
-    summonKenny('REFUERZO DE EMERGENCIA');
+    summonKenny(t('allyEmergency'));
   }
 }
 
@@ -870,7 +872,7 @@ function processFireResult(res) {
   triggerHitMarker(res.zone);
 
   if (res.electric) {
-    showCallout('¡DESCARGA ELÉCTRICA +60!', 'pickup');
+    showCallout(t('electricShock'), 'pickup');
     return;
   }
 
@@ -879,20 +881,20 @@ function processFireResult(res) {
     player.heal(12);
     player.stamina = Math.min(player.maxStamina, player.stamina + 30);
     const ammoMsg = weapons.addAmmoFromPickup(false, 4);
-    showStreakBanner('¡EJECUCIÓN!');
+    showStreakBanner(t('execution'));
     showCallout(`+12 HP · ${ammoMsg}`, 'pickup');
     return;
   }
 
   if (res.explosionKills >= 2) {
-    showStreakBanner('¡LIMPIEZA TOTAL!');
+    showStreakBanner(t('totalClean'));
   }
   if (res.zone === 'head') {
-    showCallout(`HEADSHOT +${res.points}`, 'head');
+    showCallout(t('hsCallout', { pts: res.points }), 'head');
   } else if (res.zone === 'legs') {
-    showCallout(`PIERNAS +${res.points}`, 'legs');
+    showCallout(t('legsCallout', { pts: res.points }), 'legs');
   } else {
-    showCallout(`IMPACTO +${res.points}`, 'chest');
+    showCallout(t('chestCallout', { pts: res.points }), 'chest');
   }
 }
 
@@ -934,7 +936,34 @@ function handleToggleMusic() {
 }
 
 // Eventos
+function refreshLanguageUi() {
+  applyStaticI18n();
+  if (btnUpdatePwa && !swReg?.waiting) {
+    btnUpdatePwa.textContent = t('btnUpdatePwa', { ver: APP_VERSION });
+  }
+  if (isPaused) {
+    overlayTitle.textContent = t('pauseTitle');
+    overlaySubtitle.textContent = t('pauseSubtitle');
+    btnStart.textContent = t('btnContinue');
+  } else if (isGameOver) {
+    overlayTitle.textContent = t('gameOverTitle');
+    overlaySubtitle.textContent = t('gameOverSubtitle');
+    btnStart.textContent = t('btnRetry');
+  } else {
+    overlaySubtitle.textContent = t('titleSubtitle');
+    btnStart.textContent = t('btnPlay');
+  }
+  lastHud.wName = null;
+}
+
 if (appVersionEl) appVersionEl.textContent = APP_VERSION;
+refreshLanguageUi();
+if (btnLang) {
+  btnLang.addEventListener('click', () => {
+    setLang(getLang() === 'es' ? 'en' : 'es');
+    refreshLanguageUi();
+  });
+}
 if (btnPause) {
   btnPause.addEventListener('touchstart', (e) => {
     e.preventDefault();
@@ -960,14 +989,19 @@ if (hudWeaponBox) {
 btnStart.addEventListener('click', startGame);
 btnRestart.addEventListener('click', restartGame);
 btnOpenSettings.addEventListener('click', openSettings);
+function handleHudGear() {
+  if (isRunning) togglePause();
+  else openSettings();
+}
+
 btnSettings.addEventListener('touchstart', (e) => {
   e.preventDefault();
   e.stopPropagation();
-  openSettings();
+  handleHudGear();
 }, { passive: false });
 btnSettings.addEventListener('click', (e) => {
   e.stopPropagation();
-  openSettings();
+  handleHudGear();
 });
 btnCloseSettings.addEventListener('click', closeSettings);
 btnMusic.addEventListener('click', handleToggleMusic);
@@ -1090,10 +1124,10 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyT') {
     const gType = weapons.toggleGrenadeType();
     touchCtrl.setGrenadeLabel(gType);
-    showCallout(`GRANADA: ${gType === 'emp' ? 'PULSO PEM' : 'FRAGMENTACIÓN'}`, 'pickup');
+    showCallout(t('grenadeType', { type: gType === 'emp' ? t('grenadeEmp') : t('grenadeFrag') }), 'pickup');
   } else if (e.code === 'KeyB' && weapons.current === 'ak47') {
     const mode = weapons.toggleAkMode();
-    showCallout(`AK-47: MODO ${mode === 'burst' ? 'RÁFAGA x3' : 'AUTO'}`, 'chest');
+    showCallout(t('akModeBanner', { mode: mode === 'burst' ? t('modeBurst') : t('modeAuto') }), 'chest');
   } else if (e.code === 'KeyG' && !e.repeat) {
     if (weapons.startCookGrenade(audio)) {
       showCallout('COCINANDO GRANADA...', 'legs');
@@ -1135,13 +1169,13 @@ window.addEventListener('wheel', (e) => {
   weapons.cycleWeapon(e.deltaY > 0 ? 1 : -1);
 });
 
-const WEAPON_LABELS = {
-  knife: 'CUCHILLO DE COMBATE',
-  deagle: 'DESERT EAGLE .50',
-  ak47: 'AK-47 ASALTO',
-  shotgun: 'ESCOPETA DE COMBATE',
-  sniper: 'FRANCOTIRADOR AWP',
-  rpg: 'LANZACOHETES RPG',
+const WEAPON_LABEL_KEYS = {
+  knife: 'wpnKnife',
+  deagle: 'wpnDeagle',
+  ak47: 'wpnAk47',
+  shotgun: 'wpnShotgun',
+  sniper: 'wpnSniper',
+  rpg: 'wpnRpg',
 };
 
 const lastHud = Object.create(null);
@@ -1187,7 +1221,7 @@ function updateHud() {
 
   const cur = weapons.current;
   const activeAmmo = weapons.getActiveAmmo();
-  setHudText('wName', hudWeaponName, WEAPON_LABELS[cur] || '');
+  setHudText('wName', hudWeaponName, t(WEAPON_LABEL_KEYS[cur] || 'wpnDeagle'));
   if (lastHud.cur !== cur || lastHud.akMode !== weapons.akFireMode) {
     lastHud.cur = cur;
     lastHud.akMode = weapons.akFireMode;
@@ -1376,8 +1410,8 @@ function loop(timestamp) {
           settings.skin = waveSkin;
           saveSettings();
           applyWeaponSkin(assets, waveSkin);
-          const skinNames = { chrome: 'CROMADO', toxic: 'TÓXICO', gold: 'DORADO' };
-          showStreakBanner(`¡SKIN EQUIPADA: ${skinNames[waveSkin]}!`);
+          const skinNames = { chrome: t('skinNameChrome'), toxic: t('skinNameToxic'), gold: t('skinNameGold') };
+          showStreakBanner(t('skinEquipped', { skin: skinNames[waveSkin] }));
         }
 
         // Mutador cada 3 oleadas a partir de la 4 (4, 7, 10...)
@@ -1385,8 +1419,8 @@ function loop(timestamp) {
           const muts = ['overcharge', 'swarm', 'acid_fog'];
           const chosen = muts[Math.floor(Math.random() * muts.length)];
           enemyMgr.mutator = chosen;
-          const mutLabel = chosen === 'overcharge' ? 'SOBRECARGA' : chosen === 'swarm' ? 'ENJAMBRE' : 'NIEBLA ÁCIDA';
-          showStreakBanner(`MUTADOR: ${mutLabel}`);
+          const mutLabel = chosen === 'overcharge' ? t('mutOvercharge') : chosen === 'swarm' ? t('mutSwarm') : t('mutAcidFog');
+          showStreakBanner(t('mutatorBanner', { mut: mutLabel }));
         } else {
           enemyMgr.mutator = null;
         }
@@ -1398,29 +1432,25 @@ function loop(timestamp) {
         renderer.setWeather(activeWeather);
         audio.setWeatherRain(activeWeather === 'rain' || activeWeather === 'storm');
         if (activeWeather !== 'clear') {
-          const wLabel = activeWeather === 'storm'
-            ? 'ANOMALÍA: TORMENTA ELÉCTRICA'
-            : activeWeather === 'ash'
-              ? 'ANOMALÍA: LLUVIA DE CENIZAS'
-              : 'ANOMALÍA: LLUVIA TOROIDAL';
-          showCallout(wLabel, 'legs');
+          const wKey = activeWeather === 'storm' ? 'weatherStorm' : activeWeather === 'ash' ? 'weatherAsh' : 'weatherRain';
+          showCallout(t(wKey), 'legs');
         }
 
         // Mini-Jefe de sector cada 5 oleadas (5, 10, 15...)
         if (lastWave % 5 === 0) {
           if (enemyMgr.spawnBoss(grid, player, lastWave)) {
             audio.playBossRoar();
-            showStreakBanner(`¡MINI-JEFE DE ${getSector(player.x, player.y).name}!`);
+            showStreakBanner(t('bossWave', { sector: getSector(player.x, player.y).name }));
           }
         }
 
         if (lastWave % 3 === 0) {
           if (enemyMgr.spawnBeacon(grid, player)) {
-            showStreakBanner(`OLEADA ${lastWave} · ¡BALIZA DE SUMINISTROS ACTIVA!`);
+            showStreakBanner(t('beaconWave', { wave: lastWave }));
           }
           openUpgradeModal();
         } else if (lastWave % 5 !== 0) {
-          showCallout(`OLEADA ${lastWave} (+1 GRANADA)`, 'pickup');
+          showCallout(t('waveNext', { wave: lastWave }), 'pickup');
         }
       }
     }
@@ -1480,15 +1510,15 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').then((reg) => {
       swReg = reg;
       if (reg.waiting && btnUpdatePwa) {
-        btnUpdatePwa.textContent = 'APLICAR ACTUALIZACIÓN';
+        btnUpdatePwa.textContent = t('btnUpdateReady');
       }
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;
         if (!nw) return;
         nw.addEventListener('statechange', () => {
           if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-            if (btnUpdatePwa) btnUpdatePwa.textContent = 'APLICAR ACTUALIZACIÓN';
-            showCallout('ACTUALIZACIÓN LISTA EN AJUSTES', 'pickup');
+            if (btnUpdatePwa) btnUpdatePwa.textContent = t('btnUpdateReady');
+            showCallout(t('updateReadyCallout'), 'pickup');
           }
         });
       });
@@ -1502,18 +1532,18 @@ if (btnUpdatePwa) {
       window.location.reload();
       return;
     }
-    btnUpdatePwa.textContent = 'BUSCANDO ACTUALIZACIÓN...';
+    btnUpdatePwa.textContent = t('btnUpdateChecking');
     try {
       const reg = swReg || (await navigator.serviceWorker.getRegistration('./sw.js')) || (await navigator.serviceWorker.getRegistration());
       if (reg) {
         await reg.update();
         if (reg.waiting) {
-          btnUpdatePwa.textContent = 'ACTUALIZANDO...';
+          btnUpdatePwa.textContent = t('btnUpdateApplying');
           applySwUpdate(reg.waiting);
           return;
         }
         if (reg.installing) {
-          btnUpdatePwa.textContent = 'DESCARGANDO...';
+          btnUpdatePwa.textContent = t('btnUpdateDownloading');
           reg.installing.addEventListener('statechange', () => {
             if (reg.installing && reg.installing.state === 'installed') {
               applySwUpdate(reg.waiting || reg.installing);
@@ -1522,9 +1552,9 @@ if (btnUpdatePwa) {
           return;
         }
       }
-      btnUpdatePwa.textContent = `ACTUALIZADO (${APP_VERSION})`;
+      btnUpdatePwa.textContent = t('btnUpdated', { ver: APP_VERSION });
       setTimeout(() => {
-        btnUpdatePwa.textContent = `BUSCAR ACTUALIZACIÓN (${APP_VERSION})`;
+        btnUpdatePwa.textContent = t('btnUpdatePwa', { ver: APP_VERSION });
       }, 2200);
     } catch {
       window.location.reload();

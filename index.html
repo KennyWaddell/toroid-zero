@@ -36,23 +36,23 @@
     <!-- HUD superior -->
     <header class="hud-top">
       <div class="hud-pill">
-        <span class="hud-label">ZONA</span>
+        <span class="hud-label" data-i18n="hudZone">ZONA</span>
         <span id="hud-sector" class="hud-value">SEC-A</span>
       </div>
       <div class="hud-pill">
-        <span class="hud-label">OLEADA</span>
+        <span class="hud-label" data-i18n="hudWave">OLEADA</span>
         <span id="hud-wave" class="hud-value">1</span>
       </div>
       <div class="hud-pill">
-        <span class="hud-label">ZOMBIES</span>
+        <span class="hud-label" data-i18n="hudEnemies">ZOMBIES</span>
         <span id="hud-enemies" class="hud-value">0</span>
       </div>
       <div class="hud-pill">
-        <span class="hud-label">BAJAS</span>
+        <span class="hud-label" data-i18n="hudKills">BAJAS</span>
         <span id="hud-kills" class="hud-value">0</span>
       </div>
       <div class="hud-pill">
-        <span class="hud-label">PUNTOS</span>
+        <span class="hud-label" data-i18n="hudScore">PUNTOS</span>
         <span id="hud-score" class="hud-value">0</span>
       </div>
       <div class="hud-pill hud-fps">
@@ -68,14 +68,14 @@
     <footer class="hud-bottom">
       <div class="hud-vitals-col">
         <div class="hud-health-box">
-          <span class="hud-label">SALUD</span>
+          <span class="hud-label" data-i18n="hudHealth">SALUD</span>
           <div class="health-bar-track">
             <div id="hud-health-bar" class="health-bar-fill"></div>
           </div>
           <span id="hud-health" class="hud-value">100</span>
         </div>
         <div class="hud-health-box hud-stamina-box">
-          <span class="hud-label">ENERGÍA</span>
+          <span class="hud-label" data-i18n="hudStamina">ENERGÍA</span>
           <div class="health-bar-track">
             <div id="hud-stamina-bar" class="stamina-bar-fill"></div>
           </div>
@@ -92,15 +92,15 @@
           </div>
           <div class="hud-ammo-row">
             <span id="hud-ammo" class="hud-ammo">7 / 28</span>
-            <span id="hud-reload-badge" class="hud-reload-badge hidden">RECARGANDO...</span>
+            <span id="hud-reload-badge" class="hud-reload-badge hidden" data-i18n="hudReloading">RECARGANDO...</span>
           </div>
           <div class="weapon-slots">
-            <span id="slot-1" class="slot">[1] Cuchillo</span>
-            <span id="slot-2" class="slot active">[2] Deagle</span>
-            <span id="slot-3" class="slot locked">[3] AK-47 (10)</span>
-            <span id="slot-4" class="slot locked">[4] Escopeta (25)</span>
-            <span id="slot-5" class="slot locked">[5] Sniper (35)</span>
-            <span id="slot-6" class="slot locked">[6] RPG (60)</span>
+            <span id="slot-1" class="slot" data-i18n="slotKnife">[1] Cuchillo</span>
+            <span id="slot-2" class="slot active" data-i18n="slotDeagle">[2] Deagle</span>
+            <span id="slot-3" class="slot locked" data-i18n="slotAk">[3] AK-47 (10)</span>
+            <span id="slot-4" class="slot locked" data-i18n="slotShotgun">[4] Escopeta (25)</span>
+            <span id="slot-5" class="slot locked" data-i18n="slotSniper">[5] Sniper (35)</span>
+            <span id="slot-6" class="slot locked" data-i18n="slotRpg">[6] RPG (60)</span>
           </div>
         </div>
       </div>
@@ -113,19 +113,19 @@
         <p id="overlay-subtitle" class="overlay-subtitle">Sobrevive a la horda en el laberinto infinito. Apunta a la cabeza para sobrevivir.</p>
 
         <div id="overlay-stats" class="overlay-stats hidden">
-          <div>Ronda alcanzada: <strong id="final-wave">1</strong></div>
-          <div>Puntuación: <strong id="final-score">0</strong></div>
-          <div>Zombies eliminados: <strong id="final-kills">0</strong></div>
-          <div>Headshots: <strong id="final-headshots">0</strong></div>
-          <div>Precisión: <strong id="final-accuracy">0%</strong></div>
-          <div>Récord modo: <strong id="final-best">0</strong></div>
-          <div>Top 3: <strong id="final-top3">-</strong></div>
+          <div><span data-i18n="statWave">Ronda alcanzada:</span> <strong id="final-wave">1</strong></div>
+          <div><span data-i18n="statScore">Puntuación:</span> <strong id="final-score">0</strong></div>
+          <div><span data-i18n="statKills">Zombies eliminados:</span> <strong id="final-kills">0</strong></div>
+          <div><span data-i18n="statHeadshots">Headshots:</span> <strong id="final-headshots">0</strong></div>
+          <div><span data-i18n="statAccuracy">Precisión:</span> <strong id="final-accuracy">0%</strong></div>
+          <div><span data-i18n="statBest">Récord modo:</span> <strong id="final-best">0</strong></div>
+          <div><span data-i18n="statTop3">Top 3:</span> <strong id="final-top3">-</strong></div>
         </div>
 
         <div id="mode-selector" class="mode-selector">
-          <button type="button" class="mode-btn active" data-mode="normal">Normal</button>
-          <button type="button" class="mode-btn" data-mode="blackout">Apagón</button>
-          <button type="button" class="mode-btn" data-mode="gungame">Gun Game</button>
+          <button type="button" class="mode-btn active" data-mode="normal" data-i18n="modeNormal">Normal</button>
+          <button type="button" class="mode-btn" data-mode="blackout" data-i18n="modeBlackout">Apagón</button>
+          <button type="button" class="mode-btn" data-mode="gungame" data-i18n="modeGunGame">Gun Game</button>
         </div>
 
         <ul class="controls-list">
@@ -136,13 +136,14 @@
         </ul>
 
         <div class="overlay-actions">
-          <button id="btn-start" class="btn-primary" type="button">JUGAR AHORA</button>
-          <button id="btn-restart" class="btn-secondary hidden" type="button">REINICIAR PARTIDA</button>
-          <button id="btn-install-pwa" class="btn-secondary hidden" type="button">INSTALAR APP (PWA)</button>
-          <button id="btn-open-settings" class="btn-secondary" type="button">OPCIONES / PC ANTIGUA</button>
+          <button id="btn-start" class="btn-primary" type="button" data-i18n="btnPlay">JUGAR AHORA</button>
+          <button id="btn-restart" class="btn-secondary hidden" type="button" data-i18n="btnRestart">REINICIAR PARTIDA</button>
+          <button id="btn-install-pwa" class="btn-secondary hidden" type="button" data-i18n="btnInstallPwa">INSTALAR APP (PWA)</button>
+          <button id="btn-open-settings" class="btn-secondary" type="button" data-i18n="btnOpenSettings">OPCIONES / PC ANTIGUA</button>
+          <button id="btn-lang" class="btn-secondary" type="button" data-i18n="btnLang">IDIOMA: ESPAÑOL (EN)</button>
         </div>
         <p class="overlay-credits">
-          Creado por <a href="https://github.com/KennyWaddell" target="_blank" rel="noopener noreferrer">Kenny Waddell</a> · Licencia GPLv3 · <span id="app-version">v1.3.1</span>
+          <span data-i18n="creditsBy">Creado por</span> <a href="https://github.com/KennyWaddell" target="_blank" rel="noopener noreferrer">Kenny Waddell</a> · <span data-i18n="creditsLicense">Licencia GPLv3</span> · <span id="app-version">v1.3.3</span>
         </p>
       </div>
     </div>
@@ -150,65 +151,65 @@
     <!-- Modal de Ajustes / Rendimiento PC Vieja -->
     <div id="settings-modal" class="overlay hidden">
       <div class="overlay-card settings-card">
-        <h2 class="overlay-title">AJUSTES Y RENDIMIENTO</h2>
-        <p class="overlay-subtitle">Optimiza los gráficos si juegas en un equipo modesto.</p>
+        <h2 class="overlay-title" data-i18n="settingsTitle">AJUSTES Y RENDIMIENTO</h2>
+        <p class="overlay-subtitle" data-i18n="settingsSubtitle">Optimiza los gráficos si juegas en un equipo modesto.</p>
 
         <div class="settings-grid">
           <label class="setting-row">
-            <span>Resolución interna</span>
+            <span data-i18n="optResolution">Resolución interna</span>
             <select id="opt-resolution">
-              <option value="240x150">240×150 (Ultra PC Antigua)</option>
-              <option value="320x200">320×200 (Máxima fluidez)</option>
-              <option value="480x300">480×300 (Mayor nitidez)</option>
+              <option value="240x150" data-i18n="optRes240">240×150 (Ultra PC Antigua)</option>
+              <option value="320x200" data-i18n="optRes320">320×200 (Máxima fluidez)</option>
+              <option value="480x300" data-i18n="optRes480">480×300 (Mayor nitidez)</option>
             </select>
           </label>
           <label class="setting-row">
-            <span>Suelo texturizado (Floor Casting)</span>
+            <span data-i18n="optFloor">Suelo texturizado (Floor Casting)</span>
             <input id="opt-floor" type="checkbox" checked>
           </label>
           <label class="setting-row">
-            <span>Dithering Bayer 4×4</span>
+            <span data-i18n="optDither">Dithering Bayer 4×4</span>
             <input id="opt-dither" type="checkbox" checked>
           </label>
           <label class="setting-row">
-            <span>Partículas, trazadoras y sangre</span>
+            <span data-i18n="optParticles">Partículas, trazadoras y sangre</span>
             <input id="opt-particles" type="checkbox" checked>
           </label>
           <label class="setting-row">
-            <span>Scanlines CRT (Retro)</span>
+            <span data-i18n="optCrt">Scanlines CRT (Retro)</span>
             <input id="opt-crt" type="checkbox">
           </label>
           <label class="setting-row">
-            <span>Sensibilidad del ratón</span>
+            <span data-i18n="optSens">Sensibilidad del ratón</span>
             <input id="opt-sens" type="range" min="10" max="50" value="24">
           </label>
           <label class="setting-row">
-            <span>Volumen maestro</span>
+            <span data-i18n="optVolume">Volumen maestro</span>
             <input id="opt-volume" type="range" min="0" max="100" value="55">
           </label>
           <label class="setting-row">
-            <span>Skin de armas (<span id="skin-status">Oleada 1</span>)</span>
+            <span><span data-i18n="optSkin">Skin de armas</span> (<span id="skin-status">Oleada 1</span>)</span>
             <select id="opt-skin">
-              <option value="standard">Estándar</option>
-              <option value="chrome">Cromado (Oleada 3)</option>
-              <option value="toxic">Tóxico (Oleada 6)</option>
-              <option value="gold">Dorado (Oleada 10)</option>
+              <option value="standard" data-i18n="skinStd">Estándar</option>
+              <option value="chrome" data-i18n="skinChrome">Cromado (Oleada 3)</option>
+              <option value="toxic" data-i18n="skinToxic">Tóxico (Oleada 6)</option>
+              <option value="gold" data-i18n="skinGold">Dorado (Oleada 10)</option>
             </select>
           </label>
           <label id="row-touch" class="setting-row">
-            <span>Controles táctiles (Móvil)</span>
+            <span data-i18n="optTouch">Controles táctiles (Móvil)</span>
             <input id="opt-touch" type="checkbox">
           </label>
           <label id="row-autofire" class="setting-row">
-            <span>Auto-disparo (Móvil)</span>
+            <span data-i18n="optAutofire">Auto-disparo (Móvil)</span>
             <input id="opt-autofire" type="checkbox">
           </label>
         </div>
 
         <div class="overlay-actions">
-          <button id="btn-preset-potato" class="btn-secondary" type="button">Modo PC Antigua (Máximo FPS)</button>
-          <button id="btn-update-pwa" class="btn-secondary" type="button">BUSCAR ACTUALIZACIÓN (v1.3.1)</button>
-          <button id="btn-close-settings" class="btn-primary" type="button">GUARDAR Y VOLVER</button>
+          <button id="btn-preset-potato" class="btn-secondary" type="button" data-i18n="btnPotato">Modo PC Antigua (Máximo FPS)</button>
+          <button id="btn-update-pwa" class="btn-secondary" type="button">BUSCAR ACTUALIZACIÓN (v1.3.3)</button>
+          <button id="btn-close-settings" class="btn-primary" type="button" data-i18n="btnSaveBack">GUARDAR Y VOLVER</button>
         </div>
       </div>
     </div>
@@ -221,21 +222,21 @@
       </div>
       <div id="touch-look-zone" class="touch-look-zone"></div>
       <div class="touch-actions">
-        <button id="tbtn-fire" class="tbtn tbtn-fire" type="button">FUEGO</button>
-        <button id="tbtn-ads" class="tbtn" type="button">ZOOM</button>
-        <button id="tbtn-reload" class="tbtn" type="button">REC</button>
-        <button id="tbtn-gren" class="tbtn" type="button">GRAN</button>
+        <button id="tbtn-fire" class="tbtn tbtn-fire" type="button" data-i18n="tbtnFire">FUEGO</button>
+        <button id="tbtn-ads" class="tbtn" type="button" data-i18n="tbtnZoom">ZOOM</button>
+        <button id="tbtn-reload" class="tbtn" type="button" data-i18n="tbtnRec">REC</button>
+        <button id="tbtn-gren" class="tbtn" type="button" data-i18n="tbtnGren">GRAN</button>
         <button id="tbtn-gtype" class="tbtn" type="button">FRAG</button>
-        <button id="tbtn-next" class="tbtn" type="button">ARMA</button>
-        <button id="tbtn-akmode" class="tbtn" type="button">MODO</button>
+        <button id="tbtn-next" class="tbtn" type="button" data-i18n="tbtnNext">ARMA</button>
+        <button id="tbtn-akmode" class="tbtn" type="button" data-i18n="tbtnMode">MODO</button>
       </div>
     </div>
 
     <!-- Modal de Mejora cada 3 oleadas -->
     <div id="upgrade-modal" class="overlay hidden">
       <div class="overlay-card">
-        <h2 class="overlay-title">ELIGE UNA MEJORA</h2>
-        <p class="overlay-subtitle">Pulsa [1], [2] o [3] o haz clic para continuar la oleada.</p>
+        <h2 class="overlay-title" data-i18n="upgradeTitle">ELIGE UNA MEJORA</h2>
+        <p class="overlay-subtitle" data-i18n="upgradeSub">Pulsa [1], [2] o [3] o haz clic para continuar la oleada.</p>
         <div id="upgrade-options" class="upgrade-options">
           <button type="button" class="upgrade-btn" data-idx="0"></button>
           <button type="button" class="upgrade-btn" data-idx="1"></button>

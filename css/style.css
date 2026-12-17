@@ -378,20 +378,23 @@ html, body {
 
 .hud-ammo-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: baseline;
-  gap: 0.5rem;
+  gap: 0.2rem 0.45rem;
 }
 
 .hud-ammo {
   font-size: 1.15rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .hud-reload-badge {
   font-size: 0.7rem;
   color: var(--accent);
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .weapon-slots {
@@ -757,8 +760,11 @@ html, body {
     font-size: 0.66rem;
   }
   .hud-weapon-box {
-    padding: 0.25rem 0.42rem;
-    max-width: 160px;
+    padding: 0.25rem 0.45rem;
+    max-width: 180px;
+  }
+  .hud-reload-badge {
+    font-size: 0.6rem;
   }
   .btn-settings-hud {
     min-width: 48px;
