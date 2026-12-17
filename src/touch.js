@@ -36,7 +36,9 @@ export class TouchControls {
   }
 
   static isTouchDevice() {
-    return window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window;
+    const uaMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    const coarseNoHover = Boolean(window.matchMedia?.('(pointer: coarse) and (hover: none)').matches);
+    return uaMobile || coarseNoHover;
   }
 
   setEnabled(on) {

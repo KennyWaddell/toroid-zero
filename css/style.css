@@ -311,25 +311,25 @@ html, body {
   gap: 0.45rem;
 }
 
-.btn-pause-hud {
+.btn-settings-hud {
   pointer-events: auto;
-  min-width: 40px;
-  height: 40px;
+  min-width: 44px;
+  height: 44px;
   padding: 0 0.65rem;
-  border-radius: 4px;
+  border-radius: 6px;
   border: 1px solid var(--border);
   background: rgba(12, 14, 18, 0.54);
   color: var(--text);
   font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 800;
+  font-size: 1.2rem;
+  line-height: 1;
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.btn-pause-hud:active {
-  transform: scale(0.96);
+.btn-settings-hud:active {
+  transform: scale(0.95);
   border-color: var(--accent);
 }
 
@@ -758,10 +758,10 @@ html, body {
     padding: 0.25rem 0.42rem;
     max-width: 160px;
   }
-  .btn-pause-hud {
-    min-width: 42px;
-    height: 42px;
-    font-size: 0.82rem;
+  .btn-settings-hud {
+    min-width: 48px;
+    height: 48px;
+    font-size: 1.32rem;
   }
   .hud-weapon-name {
     font-size: 0.62rem;

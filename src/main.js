@@ -949,7 +949,15 @@ if (hudWeaponBox) {
 btnStart.addEventListener('click', startGame);
 btnRestart.addEventListener('click', restartGame);
 btnOpenSettings.addEventListener('click', openSettings);
-btnSettings.addEventListener('click', openSettings);
+btnSettings.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  openSettings();
+}, { passive: false });
+btnSettings.addEventListener('click', (e) => {
+  e.stopPropagation();
+  openSettings();
+});
 btnCloseSettings.addEventListener('click', closeSettings);
 btnMusic.addEventListener('click', handleToggleMusic);
 btnFullscreen.addEventListener('click', toggleFullscreen);
