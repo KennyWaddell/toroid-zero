@@ -1471,7 +1471,7 @@ function loop(timestamp) {
         }
 
         // Anomalía climática aleatoria entre oleadas
-        const weatherPool = ['clear', 'rain', 'storm', 'ash', 'bomb', 'rain', 'storm'];
+        const weatherPool = ['clear', 'clear', 'clear', 'clear', 'rain', 'storm', 'ash', 'bomb'];
         activeWeather = weatherPool[Math.floor(Math.random() * weatherPool.length)];
         lightningCooldown = activeWeather === 'storm' ? 1.5 + Math.random() * 3.5 : 0;
         bombCooldown = activeWeather === 'bomb' ? 2.5 + Math.random() * 2.5 : 0;
