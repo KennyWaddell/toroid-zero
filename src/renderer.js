@@ -10,7 +10,11 @@ import { MAP_MASK, getCell, toroidalDelta, toroidalDistSq } from './map.js';
 import { TEX_SIZE, WEAPON_W, WEAPON_H } from './assets.js';
 
 export const DEFAULT_MAX_DEPTH = 12;
-const BASE_FOV_TAN = Math.tan(((66 * Math.PI) / 180) * 0.5);
+export const BASE_FOV_TAN = Math.tan(((66 * Math.PI) / 180) * 0.5);
+
+export function getFlyerHoverOffset(ent, spriteHeight) {
+  return Math.round(-spriteHeight * 0.28 + Math.sin(performance.now() * 0.008 + ent.x) * (spriteHeight * 0.05));
+}
 const FOG_LEVELS = 32;
 const MAX_SPRITES = 160;
 const MAX_PARTICLES = 64;
@@ -784,7 +788,7 @@ export class Renderer {
       const spriteWidth = spriteHeight;
 
       const hoverOffset = isEnemy && ent.type === 'flyer'
-        ? Math.round(-spriteHeight * 0.28 + Math.sin(performance.now() * 0.008 + ent.x) * (spriteHeight * 0.05))
+        ? getFlyerHoverOffset(ent, spriteHeight)
         : 0;
       const rawStartY = ((-spriteHeight) >> 1) + horizon + hoverOffset;
       const rawEndY = (spriteHeight >> 1) + horizon + hoverOffset;

@@ -4,6 +4,7 @@
  */
 
 import { DESTRUCTIBLE_WALL, ELECTRIC_BOX, MAP_MASK, getCell, toroidalDelta, toroidalDistSq, wrapCoord } from './map.js';
+import { BASE_FOV_TAN, getFlyerHoverOffset } from './renderer.js';
 import { t } from './i18n.js';
 
 export const SLOT_ORDER = ['knife', 'deagle', 'ak47', 'shotgun', 'sniper', 'rpg'];
@@ -662,11 +663,14 @@ export class WeaponSystem {
 
     const angleDiff = shotAngle - player.angle;
     const halfW = renderer.width * 0.5;
-    const colOffset = Math.round((Math.tan(angleDiff) / Math.tan(player.fov * 0.5)) * halfW);
+    const h = renderer.height;
+    const fovTan = Math.tan(player.fov * 0.5);
+    const zoomScale = BASE_FOV_TAN / fovTan;
+    const planeScale = fovTan * ((renderer.width / h) / 1.6);
+    const colOffset = Math.round((Math.tan(angleDiff) / planeScale) * halfW);
     const col = Math.max(0, Math.min(renderer.width - 1, (halfW | 0) + colOffset));
     const wallDist = renderer.zBuffer[col];
 
-    const h = renderer.height;
     const totalPitch = player.pitch + (player.recoilPitch || 0);
     const horizon = (h >> 1) + Math.round(totalPitch * h);
     const aimY = h >> 1;
@@ -708,9 +712,11 @@ export class WeaponSystem {
       const t = proj - Math.sqrt(rSq - perpSq);
       if (t <= 0.15 || t >= wallDist) continue;
 
-      const spriteHeight = Math.abs((h / proj) | 0);
+      const bossScale = e.type === 'boss' ? 1.25 : 1.0;
+      const spriteHeight = Math.abs((((h * zoomScale) / proj) * bossScale) | 0);
       if (spriteHeight <= 0) continue;
-      const rawStartY = ((-spriteHeight) >> 1) + horizon;
+      const hoverOffset = e.type === 'flyer' ? getFlyerHoverOffset(e, spriteHeight) : 0;
+      const rawStartY = ((-spriteHeight) >> 1) + horizon + hoverOffset;
       const relY = (aimY - rawStartY) / spriteHeight;
 
       if (e.type === 'crawler') {
