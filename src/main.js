@@ -38,6 +38,7 @@ const hudGrenades = document.getElementById('hud-grenades');
 const hudFireMode = document.getElementById('hud-fire-mode');
 const hudWeaponName = document.getElementById('hud-weapon-name');
 const hudAmmo = document.getElementById('hud-ammo');
+const hudWeaponBox = document.getElementById('hud-weapon-box');
 const hudReloadBadge = document.getElementById('hud-reload-badge');
 const slot1El = document.getElementById('slot-1');
 const slot2El = document.getElementById('slot-2');
@@ -45,6 +46,9 @@ const slot3El = document.getElementById('slot-3');
 const slot4El = document.getElementById('slot-4');
 const slot5El = document.getElementById('slot-5');
 const slot6El = document.getElementById('slot-6');
+const APP_VERSION = 'v1.3.0';
+
+const btnPause = document.getElementById('btn-pause');
 const btnSettings = document.getElementById('btn-settings');
 const btnMusic = document.getElementById('btn-music');
 const btnFullscreen = document.getElementById('btn-fullscreen');
@@ -55,6 +59,7 @@ const overlaySubtitle = document.getElementById('overlay-subtitle');
 const overlayStats = document.getElementById('overlay-stats');
 const finalWave = document.getElementById('final-wave');
 const finalScore = document.getElementById('final-score');
+const finalKills = document.getElementById('final-kills');
 const finalHeadshots = document.getElementById('final-headshots');
 const finalAccuracy = document.getElementById('final-accuracy');
 const finalBest = document.getElementById('final-best');
@@ -63,6 +68,7 @@ const btnStart = document.getElementById('btn-start');
 const btnRestart = document.getElementById('btn-restart');
 const btnInstallPwa = document.getElementById('btn-install-pwa');
 const btnOpenSettings = document.getElementById('btn-open-settings');
+const appVersionEl = document.getElementById('app-version');
 const modeButtons = document.querySelectorAll('.mode-btn');
 
 const settingsModal = document.getElementById('settings-modal');
@@ -80,6 +86,7 @@ const optVolume = document.getElementById('opt-volume');
 const optSkin = document.getElementById('opt-skin');
 const skinStatusEl = document.getElementById('skin-status');
 const btnPresetPotato = document.getElementById('btn-preset-potato');
+const btnUpdatePwa = document.getElementById('btn-update-pwa');
 const btnCloseSettings = document.getElementById('btn-close-settings');
 
 const upgradeModal = document.getElementById('upgrade-modal');
@@ -139,6 +146,7 @@ let isFiringHeld = false;
 let gameMode = 'normal'; // 'normal' | 'blackout' | 'gungame'
 
 let score = 0;
+let nextScoreMilestoneIdx = 0;
 let kills = 0;
 let headshots = 0;
 let shotsFired = 0;
@@ -384,7 +392,7 @@ const UPGRADE_POOL = [
     apply: () => {
       enemyMgr.dropBonus += 0.20;
       player.maxHp += 15;
-      player.hp = Math.min(player.maxHp, player.hp + 20);
+      player.heal(20);
     },
   },
   {
@@ -422,6 +430,44 @@ const UPGRADE_POOL = [
     id: 'fmj',
     label: 'Perforación FMJ (+1 enemigo atravesado en Deagle/AK/Sniper)',
     apply: () => { weapons.bonusPenetration += 1; },
+  },
+  {
+    id: 'headhunter',
+    label: 'Mira de Francotirador (+30% daño en Headshot)',
+    apply: () => { weapons.headDmgMul += 0.30; },
+  },
+  {
+    id: 'juggernaut',
+    label: 'Blindaje Pesado (+35 Salud Máx y +40 Salud)',
+    apply: () => {
+      player.maxHp += 35;
+      player.heal(40);
+    },
+  },
+  {
+    id: 'adrenaline',
+    label: 'Adrenalina Pura (+35% energía máx y +10% velocidad)',
+    apply: () => {
+      player.maxStamina = Math.round(player.maxStamina * 1.35);
+      player.stamina = player.maxStamina;
+      player.speedMul += 0.10;
+    },
+  },
+  {
+    id: 'munitions',
+    label: 'Arsenal Completo (Recarga todas las armas + 2 Granadas)',
+    apply: () => {
+      weapons.addAmmoFromPickup(true);
+      weapons.grenades = Math.min(6, weapons.grenades + 2);
+    },
+  },
+  {
+    id: 'shockwave',
+    label: 'Carga Demolición (+12% daño global y +25% radio explosivo)',
+    apply: () => {
+      weapons.damageMul += 0.12;
+      weapons.explosionRadiusMul += 0.25;
+    },
   },
 ];
 
@@ -467,17 +513,41 @@ function chooseUpgrade(idx) {
 }
 
 const STREAK_LABELS = {
+  2: '¡DOBLE!',
   3: '¡TRIPLE!',
   5: '¡EL MACHO!',
   8: '¡CARNICERO!',
+  10: '¡MATADOR DE ZOMBIES!',
   12: '¡EL PATRÓN!',
+  15: '¡ERES UNA BESTIA!',
   18: '¡MODO RAMBO!',
+  22: '¡IMPARABLE!',
   25: '¡MODO DIABLO!',
   32: '¡ROBOCOP!',
   40: '¡EXTERMINADOR!',
+  50: '¡PESADILLA VIVIENTE!',
   60: '¡MODO DIOS!',
   75: '¡INMORTAL!',
+  100: '¡LEYENDA ABSOLUTA!',
 };
+
+const SCORE_MILESTONES = [
+  { pts: 5000, msg: '¡5,000 PTS · CAZADOR NATO!' },
+  { pts: 15000, msg: '¡15,000 PTS · SANGRE FRÍA!' },
+  { pts: 30000, msg: '¡30,000 PTS · MÁQUINA DE MATAR!' },
+  { pts: 50000, msg: '¡50,000 PTS · REY DEL SECTOR!' },
+  { pts: 100000, msg: '¡100,000 PTS · LEYENDA DE TOROID ZERO!' },
+];
+
+function checkScoreMilestones() {
+  while (
+    nextScoreMilestoneIdx < SCORE_MILESTONES.length &&
+    score >= SCORE_MILESTONES[nextScoreMilestoneIdx].pts
+  ) {
+    showStreakBanner(SCORE_MILESTONES[nextScoreMilestoneIdx].msg);
+    nextScoreMilestoneIdx++;
+  }
+}
 
 function handleBoomerExplosion(bx, by) {
   const res = weapons.explodeAt(
@@ -518,7 +588,7 @@ function registerKill(zone, killedEnemy = null) {
     const bossBonus = 500;
     score += bossBonus;
     weapons.grenades = Math.min(6, weapons.grenades + 2);
-    player.hp = Math.min(player.maxHp, player.hp + 25);
+    player.heal(25);
     weapons.addAmmoFromPickup(true);
     audio.playUnlock();
     showStreakBanner(`¡MINI-JEFE ELIMINADO! +${bossBonus}`);
@@ -529,10 +599,12 @@ function registerKill(zone, killedEnemy = null) {
     stats.totalHeadshots++;
     headshotStreak++;
     if (player.vampOnHead > 0) {
-      player.hp = Math.min(player.maxHp, player.hp + player.vampOnHead);
+      player.heal(player.vampOnHead);
     }
     if (headshotStreak === 3) showStreakBanner('¡CIRUJANO!');
     else if (headshotStreak === 5) showStreakBanner('¡FRANCOTIRADOR LETAL!');
+    else if (headshotStreak === 8) showStreakBanner('¡OJO DE HALCÓN!');
+    else if (headshotStreak === 12) showStreakBanner('¡PRECISIÓN QUIRÚRGICA!');
   } else {
     headshotStreak = 0;
   }
@@ -543,6 +615,9 @@ function registerKill(zone, killedEnemy = null) {
   } else if (kills === 150) {
     weapons.damageMul = Math.max(weapons.damageMul, 1.35);
     showStreakBanner('¡MAESTRÍA DE ARSENAL (+35% DAÑO)!');
+  } else if (kills === 120 && !player.overhealUnlocked) {
+    player.overhealUnlocked = true;
+    showStreakBanner('¡SOBRECARGA VITAL (SALUD MÁX 200%)!');
   } else if (kills === 250) {
     weapons.damageMul = Math.max(weapons.damageMul, 1.60);
     showStreakBanner('¡MAESTRÍA SUPREMA (+60% DAÑO)!');
@@ -551,6 +626,8 @@ function registerKill(zone, killedEnemy = null) {
   } else if (kills === 50) {
     showStreakBanner('¡DESPIERTAN LOS ZOMBIES NEGROS!');
   }
+
+  checkScoreMilestones();
 
   if (kills > 0 && kills % 100 === 0) {
     summonKenny(`${kills} BAJAS`);
@@ -608,6 +685,7 @@ function startGame() {
     setupGameMode();
     applySettingsToEngine();
     score = 0;
+    nextScoreMilestoneIdx = 0;
     kills = 0;
     headshots = 0;
     shotsFired = 0;
@@ -647,6 +725,18 @@ function restartGame() {
   startGame();
 }
 
+function renderOverlayStats(modeBest, modeTop) {
+  const acc = shotsFired > 0 ? Math.min(100, Math.round((shotsHit / shotsFired) * 100)) : 0;
+  finalWave.textContent = String(enemyMgr.wave);
+  finalScore.textContent = String(score);
+  if (finalKills) finalKills.textContent = String(kills);
+  finalHeadshots.textContent = String(headshots);
+  finalAccuracy.textContent = `${acc}%`;
+  finalBest.textContent = String(modeBest);
+  finalTop3.textContent = modeTop.slice(0, 3).join(' / ') || String(score);
+  overlayStats.classList.remove('hidden');
+}
+
 function togglePause() {
   if (isGameOver || isChoosingUpgrade || (!isRunning && !isPaused)) return;
   if (!isPaused) {
@@ -661,9 +751,11 @@ function togglePause() {
     if (document.pointerLockElement === canvas) {
       document.exitPointerLock?.();
     }
+    const modeTop = loadTop5()[gameMode] || [];
+    const modeBest = Math.max(score, modeTop[0] || 0);
     overlayTitle.textContent = 'PAUSA';
     overlaySubtitle.textContent = 'Pulsa P o el botón para volver al combate.';
-    overlayStats.classList.add('hidden');
+    renderOverlayStats(modeBest, modeTop);
     btnStart.textContent = 'CONTINUAR';
     btnRestart.classList.remove('hidden');
     overlay.classList.remove('hidden');
@@ -732,16 +824,9 @@ function triggerGameOver() {
     bestScore = score;
     saveBestScore(bestScore);
   }
-  const acc = shotsFired > 0 ? Math.min(100, Math.round((shotsHit / shotsFired) * 100)) : 0;
   overlayTitle.textContent = 'HAS CAÍDO';
   overlaySubtitle.textContent = 'La horda te superó. Ajusta tu puntería y vuelve a intentarlo.';
-  finalWave.textContent = String(enemyMgr.wave);
-  finalScore.textContent = String(score);
-  finalHeadshots.textContent = String(headshots);
-  finalAccuracy.textContent = `${acc}%`;
-  finalBest.textContent = String(modeBest);
-  finalTop3.textContent = modeTop.slice(0, 3).join(' / ') || String(score);
-  overlayStats.classList.remove('hidden');
+  renderOverlayStats(modeBest, modeTop);
   btnRestart.classList.add('hidden');
   btnStart.textContent = 'REINTENTAR';
   overlay.classList.remove('hidden');
@@ -780,7 +865,7 @@ function processFireResult(res) {
 
   if (res.finisher) {
     hitstopTimer = 0.032;
-    player.hp = Math.min(player.maxHp, player.hp + 12);
+    player.heal(12);
     player.stamina = Math.min(player.maxStamina, player.stamina + 30);
     const ammoMsg = weapons.addAmmoFromPickup(false, 4);
     showStreakBanner('¡EJECUCIÓN!');
@@ -838,6 +923,19 @@ function handleToggleMusic() {
 }
 
 // Eventos
+if (appVersionEl) appVersionEl.textContent = APP_VERSION;
+if (btnPause) btnPause.addEventListener('click', togglePause);
+if (hudWeaponBox) {
+  hudWeaponBox.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isRunning) weapons.cycleWeapon(1);
+  }, { passive: false });
+  hudWeaponBox.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (isRunning) weapons.cycleWeapon(1);
+  });
+}
 btnStart.addEventListener('click', startGame);
 btnRestart.addEventListener('click', restartGame);
 btnOpenSettings.addEventListener('click', openSettings);
@@ -1038,8 +1136,9 @@ function updateHud() {
   const hpPct = Math.round(Math.max(0, player.hp / player.maxHp) * 100);
   if (lastHud.hpPct !== hpPct) {
     lastHud.hpPct = hpPct;
-    hudHealthBar.style.transform = `scaleX(${(hpPct / 100).toFixed(2)})`;
-    hudHealthBar.style.backgroundColor = hpPct > 50 ? '#22c55e' : hpPct > 25 ? '#f59e0b' : '#e11d48';
+    const barRatio = Math.min(1, Math.max(0, hpPct / 100));
+    hudHealthBar.style.transform = `scaleX(${barRatio.toFixed(2)})`;
+    hudHealthBar.style.backgroundColor = hpPct > 100 ? '#38bdf8' : hpPct > 50 ? '#22c55e' : hpPct > 25 ? '#f59e0b' : '#e11d48';
   }
 
   const stamPct = Math.round(Math.max(0, player.stamina / player.maxStamina) * 100);
@@ -1277,7 +1376,7 @@ function loop(timestamp) {
     renderFrame(dt);
     const renMs = performance.now() - tRen0;
     if (renderer.showDebug) {
-      renderer.debugInfo = `${renderer.width}x${renderer.height} | sim:${simMs.toFixed(1)}ms ren:${renMs.toFixed(1)}ms | E:${enemyMgr.countActiveEnemies()} | ${player.x.toFixed(1)},${player.y.toFixed(1)}`;
+      renderer.debugInfo = `${APP_VERSION} | ${renderer.width}x${renderer.height} | sim:${simMs.toFixed(1)}ms ren:${renMs.toFixed(1)}ms | E:${enemyMgr.countActiveEnemies()} | ${player.x.toFixed(1)},${player.y.toFixed(1)}`;
     }
   }
   requestAnimationFrame(loop);
@@ -1309,8 +1408,73 @@ btnInstallPwa.addEventListener('click', async () => {
   btnInstallPwa.classList.add('hidden');
 });
 
+let swReg = null;
+let reloadingForUpdate = false;
+
+function applySwUpdate(worker) {
+  if (!worker) return;
+  worker.postMessage({ type: 'SKIP_WAITING' });
+}
+
 if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloadingForUpdate) return;
+    reloadingForUpdate = true;
+    window.location.reload();
+  });
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      swReg = reg;
+      if (reg.waiting && btnUpdatePwa) {
+        btnUpdatePwa.textContent = 'APLICAR ACTUALIZACIÓN';
+      }
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            if (btnUpdatePwa) btnUpdatePwa.textContent = 'APLICAR ACTUALIZACIÓN';
+            showCallout('ACTUALIZACIÓN LISTA EN AJUSTES', 'pickup');
+          }
+        });
+      });
+    }).catch(() => {});
+  });
+}
+
+if (btnUpdatePwa) {
+  btnUpdatePwa.addEventListener('click', async () => {
+    if (!('serviceWorker' in navigator)) {
+      window.location.reload();
+      return;
+    }
+    btnUpdatePwa.textContent = 'BUSCANDO ACTUALIZACIÓN...';
+    try {
+      const reg = swReg || (await navigator.serviceWorker.getRegistration('./sw.js')) || (await navigator.serviceWorker.getRegistration());
+      if (reg) {
+        await reg.update();
+        if (reg.waiting) {
+          btnUpdatePwa.textContent = 'ACTUALIZANDO...';
+          applySwUpdate(reg.waiting);
+          return;
+        }
+        if (reg.installing) {
+          btnUpdatePwa.textContent = 'DESCARGANDO...';
+          reg.installing.addEventListener('statechange', () => {
+            if (reg.installing && reg.installing.state === 'installed') {
+              applySwUpdate(reg.waiting || reg.installing);
+            }
+          });
+          return;
+        }
+      }
+      btnUpdatePwa.textContent = `ACTUALIZADO (${APP_VERSION})`;
+      setTimeout(() => {
+        btnUpdatePwa.textContent = `BUSCAR ACTUALIZACIÓN (${APP_VERSION})`;
+      }, 2200);
+    } catch {
+      window.location.reload();
+    }
   });
 }

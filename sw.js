@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toroid-zero-v1.2.0';
+const CACHE_NAME = 'toroid-zero-v1.3.0';
 
 const STATIC_ASSETS = [
   './',
@@ -47,6 +47,12 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -55,23 +61,23 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((cached) => {
-      if (cached) return cached;
-      return fetch(req)
-        .then((res) => {
-          if (res && res.status === 200 && res.type === 'basic') {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => {
+    fetch(req)
+      .then((res) => {
+        if (res && res.status === 200 && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+        }
+        return res;
+      })
+      .catch(() =>
+        caches.match(req, { ignoreSearch: true }).then((cached) => {
+          if (cached) return cached;
           if (req.mode === 'navigate') {
             return caches.match('./index.html', { ignoreSearch: true })
               .then((r) => r || caches.match('./', { ignoreSearch: true }));
           }
           return new Response('', { status: 503, statusText: 'Offline' });
-        });
-    })
+        })
+      )
   );
 });

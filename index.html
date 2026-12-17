@@ -59,6 +59,7 @@
         <span class="hud-label">FPS</span>
         <span id="hud-fps" class="hud-value">60</span>
       </div>
+      <button id="btn-pause" class="btn-icon" type="button" title="Pausa (P)" aria-label="Pausa">II</button>
       <button id="btn-settings" class="btn-icon" type="button" title="Ajustes y Rendimiento (O)" aria-label="Ajustes y Rendimiento">⚙</button>
       <button id="btn-music" class="btn-icon" type="button" title="Música (M)" aria-label="Alternar música">♪ ON</button>
       <button id="btn-fullscreen" class="btn-icon" type="button" title="Pantalla completa (F)" aria-label="Pantalla completa">[ ]</button>
@@ -83,7 +84,7 @@
         </div>
       </div>
 
-      <div class="hud-weapon-box">
+      <div id="hud-weapon-box" class="hud-weapon-box" role="button" tabindex="0" title="Toca para cambiar de arma" aria-label="Cambiar de arma">
         <div class="hud-weapon-top">
           <span id="hud-fire-mode" class="hud-fire-mode hidden">[B] AUTO</span>
           <span id="hud-weapon-name" class="hud-weapon-name">DESERT EAGLE</span>
@@ -112,6 +113,7 @@
         <div id="overlay-stats" class="overlay-stats hidden">
           <div>Ronda alcanzada: <strong id="final-wave">1</strong></div>
           <div>Puntuación: <strong id="final-score">0</strong></div>
+          <div>Zombies eliminados: <strong id="final-kills">0</strong></div>
           <div>Headshots: <strong id="final-headshots">0</strong></div>
           <div>Precisión: <strong id="final-accuracy">0%</strong></div>
           <div>Récord modo: <strong id="final-best">0</strong></div>
@@ -138,7 +140,7 @@
           <button id="btn-open-settings" class="btn-secondary" type="button">OPCIONES / PC ANTIGUA</button>
         </div>
         <p class="overlay-credits">
-          Creado por <a href="https://github.com/KennyWaddell" target="_blank" rel="noopener noreferrer">Kenny Waddell</a> · Licencia GPLv3
+          Creado por <a href="https://github.com/KennyWaddell" target="_blank" rel="noopener noreferrer">Kenny Waddell</a> · Licencia GPLv3 · <span id="app-version">v1.3.0</span>
         </p>
       </div>
     </div>
@@ -203,6 +205,7 @@
 
         <div class="overlay-actions">
           <button id="btn-preset-potato" class="btn-secondary" type="button">Modo PC Antigua (Máximo FPS)</button>
+          <button id="btn-update-pwa" class="btn-secondary" type="button">BUSCAR ACTUALIZACIÓN (v1.3.0)</button>
           <button id="btn-close-settings" class="btn-primary" type="button">GUARDAR Y VOLVER</button>
         </div>
       </div>
@@ -219,7 +222,6 @@
         <button id="tbtn-fire" class="tbtn tbtn-fire" type="button">FUEGO</button>
         <button id="tbtn-ads" class="tbtn" type="button">ZOOM</button>
         <button id="tbtn-reload" class="tbtn" type="button">REC</button>
-        <button id="tbtn-pause" class="tbtn" type="button" aria-label="Pausa">II</button>
         <button id="tbtn-gren" class="tbtn" type="button">GRAN</button>
         <button id="tbtn-gtype" class="tbtn" type="button">FRAG</button>
         <button id="tbtn-next" class="tbtn" type="button">ARMA</button>

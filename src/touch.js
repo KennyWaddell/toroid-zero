@@ -193,9 +193,11 @@ export class TouchControls {
       this.handlers.onToggleAkMode();
     }, { passive: false });
 
-    this.btnPause.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      this.handlers.onPause();
-    }, { passive: false });
+    if (this.btnPause) {
+      this.btnPause.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        this.handlers.onPause();
+      }, { passive: false });
+    }
   }
 }

@@ -54,6 +54,7 @@ export class WeaponSystem {
     };
 
     this.chestDmgMul = 1.0;
+    this.headDmgMul = 1.0;
     this.damageMul = 1.0;
     this.reloadSpeedMul = 1.0;
     this.explosionRadiusMul = 1.0;
@@ -769,7 +770,7 @@ export class WeaponSystem {
       let pts = 35;
 
       if (zone === 'head') {
-        dmg = Math.round(baseDmg * 3.2);
+        dmg = Math.round(baseDmg * 3.2 * this.headDmgMul);
         knock *= 1.3;
         pts = 150;
         bestZone = 'head';

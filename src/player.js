@@ -36,9 +36,18 @@ export class Player {
     this.speedMul = 1.0;
     this.staminaRegenMul = 1.0;
     this.vampOnHead = 0;
+    this.overhealUnlocked = false;
     this.sensitivity = 0.0024;
     this.bobPhase = 0;
     this.hurtTimer = 0;
+  }
+
+  getHealCap() {
+    return this.overhealUnlocked ? this.maxHp * 2 : this.maxHp;
+  }
+
+  heal(amount) {
+    this.hp = Math.min(this.getHealCap(), this.hp + amount);
   }
 
   /**

@@ -746,8 +746,11 @@ export class Renderer {
       const spriteHeight = Math.abs(((h / transformY) * bossScale) | 0);
       const spriteWidth = spriteHeight;
 
-      const rawStartY = ((-spriteHeight) >> 1) + horizon;
-      const rawEndY = (spriteHeight >> 1) + horizon;
+      const hoverOffset = isEnemy && ent.type === 'flyer'
+        ? Math.round(-spriteHeight * 0.28 + Math.sin(performance.now() * 0.008 + ent.x) * (spriteHeight * 0.05))
+        : 0;
+      const rawStartY = ((-spriteHeight) >> 1) + horizon + hoverOffset;
+      const rawEndY = (spriteHeight >> 1) + horizon + hoverOffset;
 
       if (isEnemy) {
         ent.screenY0 = rawStartY;

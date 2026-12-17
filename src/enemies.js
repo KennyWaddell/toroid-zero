@@ -90,6 +90,11 @@ export class Enemy {
       this.speed = Math.min(3.3, 2.55 + (wave - 1) * 0.07);
       this.damage = 8;
       this.radius = 0.27;
+    } else if (type === 'flyer') {
+      this.hp = Math.round(52 * waveScale);
+      this.speed = Math.min(3.9, 2.95 + (wave - 1) * 0.07);
+      this.damage = 9;
+      this.radius = 0.26;
     } else {
       this.hp = Math.round(90 * waveScale);
       this.speed = Math.min(2.8, 2.05 + (wave - 1) * 0.06);
@@ -510,11 +515,12 @@ export class EnemyManager {
         if (type === 'walker') {
           const r = Math.random();
           if (this.mutator === 'swarm') {
-            type = r < 0.55 ? 'runner' : 'crawler';
+            type = r < 0.45 ? 'runner' : r < 0.78 ? 'crawler' : 'flyer';
           } else if (this.wave >= 2 && r < 0.16) type = 'spitter';
           else if (this.wave >= 2 && r < 0.28) type = 'crawler';
           else if (this.wave >= 3 && r < 0.38) type = 'boomer';
-          else if (totalKills >= 10 && r < 0.38 + Math.min(0.42, 0.15 + (this.wave - 1) * 0.05)) type = 'runner';
+          else if (this.wave >= 2 && r < 0.48) type = 'flyer';
+          else if (totalKills >= 10 && r < 0.48 + Math.min(0.40, 0.15 + (this.wave - 1) * 0.05)) type = 'runner';
         }
         slot.spawn(type, cx + 0.5, cy + 0.5, this.wave);
         return true;
@@ -775,7 +781,7 @@ export class EnemyManager {
           moveY = dy / (dist || 1);
         }
 
-        if ((e.type === 'runner' || e.type === 'shadow') && dist > 1.2) {
+        if ((e.type === 'runner' || e.type === 'shadow' || e.type === 'flyer') && dist > 1.2) {
           e.phase += dt * 7;
           const osc = Math.sin(e.phase) * 0.45;
           const ox = moveX;
@@ -896,7 +902,7 @@ export class EnemyManager {
       }
       if (distB < 0.9) {
         this.beacon.active = false;
-        player.hp = Math.min(player.maxHp, player.hp + 35);
+        player.heal(35);
         weapons.grenades = Math.min(4, weapons.grenades + 1);
         const ammoMsg = weapons.addAmmoFromPickup(true);
         audio.playUnlock();
@@ -925,8 +931,8 @@ export class EnemyManager {
 
       const dSq = toroidalDistSq(player.x, player.y, p.x, p.y);
       if (dSq < 0.56) {
-        if (p.type === 'medkit' && player.hp < player.maxHp) {
-          player.hp = Math.min(player.maxHp, player.hp + 25);
+        if (p.type === 'medkit' && player.hp < player.getHealCap()) {
+          player.heal(25);
           p.active = false;
           audio.playPickup();
           onPickup('+25 SALUD');

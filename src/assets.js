@@ -262,6 +262,42 @@ function createCrawlerSprite() {
   return buf;
 }
 
+function createFlyerSprite() {
+  const buf = buildBuffer(TEX_SIZE, TEX_SIZE, (ctx) => {
+    // Alas extendidas de murciélago mutante
+    ctx.fillStyle = '#312e81';
+    ctx.fillRect(4, 16, 18, 14);
+    ctx.fillRect(42, 16, 18, 14);
+    ctx.fillStyle = '#4c1d95';
+    ctx.fillRect(8, 22, 14, 10);
+    ctx.fillRect(42, 22, 14, 10);
+    ctx.fillStyle = '#1e1b4b';
+    ctx.fillRect(2, 14, 6, 6);
+    ctx.fillRect(56, 14, 6, 6);
+
+    // Torso cadavérico suspendido
+    ctx.fillStyle = '#5b21b6';
+    ctx.fillRect(24, 20, 16, 20);
+    ctx.fillStyle = '#be185d';
+    ctx.fillRect(28, 24, 8, 9);
+
+    // Cabeza con ojos fullbright cian
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(25, 10, 14, 12);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(27, 14, 3, 3);
+    ctx.fillRect(34, 14, 3, 3);
+
+    // Garras colgando
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(26, 40, 3, 8);
+    ctx.fillRect(35, 40, 3, 8);
+  });
+  markFullbrightRect(buf, TEX_SIZE, 27, 14, 36, 16);
+  markFullbrightRect(buf, TEX_SIZE, 28, 24, 35, 32);
+  return buf;
+}
+
 function createAllySprite() {
   const buf = buildBuffer(TEX_SIZE, TEX_SIZE, (ctx) => {
     // Casco táctico
@@ -569,6 +605,7 @@ export function createAssets() {
     fullbrightChest: true,
   });
   const crawler = createCrawlerSprite();
+  const flyer = createFlyerSprite();
   const kenny = createAllySprite();
   const pickups = createPickupSprites();
   const baseWeapons = createWeaponSprites();
@@ -591,6 +628,7 @@ export function createAssets() {
       spitter,
       boomer,
       crawler,
+      flyer,
       kenny,
       ammo: pickups.ammo,
       medkit: pickups.medkit,
