@@ -13,6 +13,8 @@ export class AudioEngine {
     this.masterVolume = 0.55;
     this.musicTimer = null;
     this.musicStep = 0;
+    this.rainNode = null;
+    this.rainGain = null;
   }
 
   init() {
@@ -620,6 +622,60 @@ export class AudioEngine {
     g.connect(this.masterGain);
     noise.start(t);
     noise.stop(t + 0.29);
+  }
+
+  setWeatherRain(active) {
+    if (!active) {
+      if (this.rainNode) {
+        try {
+          this.rainNode.stop();
+          this.rainNode.disconnect();
+        } catch {}
+        this.rainNode = null;
+      }
+      if (this.rainGain) {
+        try { this.rainGain.disconnect(); } catch {}
+        this.rainGain = null;
+      }
+      return;
+    }
+    if (!this.ctx || !this.noiseBuffer || this.rainNode) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    src.loop = true;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1150;
+    bp.Q.value = 0.7;
+    const g = this.ctx.createGain();
+    g.gain.value = 0.04;
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.masterGain);
+    src.start();
+    this.rainNode = src;
+    this.rainGain = g;
+  }
+
+  playThunder() {
+    if (!this.ctx || !this.noiseBuffer) return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    src.loop = true;
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(160, t);
+    lp.frequency.exponentialRampToValueAtTime(38, t + 1.55);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.02, t);
+    g.gain.linearRampToValueAtTime(0.55, t + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.005, t + 1.65);
+    src.connect(lp);
+    lp.connect(g);
+    g.connect(this.masterGain);
+    src.start(t);
+    src.stop(t + 1.7);
   }
 
   playBeaconPing(pan, volume) {

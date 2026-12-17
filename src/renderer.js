@@ -45,6 +45,8 @@ export class Renderer {
     this.assets = assets;
 
     this.muzzleFlashFrames = 0;
+    this.lightningFlash = 0;
+    this.weather = 'clear';
     this.shakeTimer = 0;
     this.pulseTime = 0;
     this.maxDepth = DEFAULT_MAX_DEPTH;
@@ -89,6 +91,11 @@ export class Renderer {
 
     this.allyDraw = { visible: false, name: 'KENNY', screenX: 0, topY: 0, dist: 99, ratio: 1 };
     this.damageArc = { timer: 0, angle: 0 };
+    this.rainDrops = Array.from({ length: 64 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      speed: 1.4 + Math.random() * 0.9,
+    }));
     this.showDebug = false;
     this.debugInfo = '';
     this.setResolution(canvas.width, canvas.height);
@@ -238,7 +245,11 @@ export class Renderer {
       this.activeLut = this.lutNormal;
     }
 
-    const flashBoost = this.muzzleFlashFrames > 0 ? 9 : 0;
+    if (this.lightningFlash > 0) {
+      this.lightningFlash = Math.max(0, this.lightningFlash - dt * 3.8);
+    }
+    const boltBoost = this.lightningFlash > 0 ? Math.round(this.lightningFlash * 10) : 0;
+    const flashBoost = (this.muzzleFlashFrames > 0 ? 9 : 0) + boltBoost;
     if (this.muzzleFlashFrames > 0) this.muzzleFlashFrames--;
 
     let shakeY = 0;
@@ -275,9 +286,10 @@ export class Renderer {
       if (y < horizon) {
         const d = (horizon - y) / (h * 0.5);
         const shade = Math.min(255, (10 + d * 24 + flashBoost * 2) | 0);
-        const r = isCrimson ? Math.min(255, shade + 14) : shade;
-        const b = isCrimson ? shade : Math.min(255, shade + 6);
-        const col = (0xff000000 | (b << 16) | (shade << 8) | r) >>> 0;
+        const r = isCrimson || this.weather === 'ash' ? Math.min(255, shade + 14) : shade;
+        const b = isCrimson ? shade : Math.min(255, shade + 6 + boltBoost * 5);
+        const g = Math.min(255, shade + boltBoost * 2);
+        const col = (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
         buf.fill(col, rowOffset, rowOffset + w);
       } else if (y === horizon) {
         buf.fill(0xff08080a, rowOffset, rowOffset + w);
@@ -467,9 +479,12 @@ export class Renderer {
       beacon
     );
 
-    // 4. Trazadoras y partículas en pantalla (casquillos/chispas)
+    // 4. Trazadoras, partículas y anomalías climáticas ligeras
     if (this.enableParticles) {
       this.renderTracersAndParticles(dt);
+      if (this.weather !== 'clear') {
+        this.renderWeather(dt);
+      }
     }
 
     // 5. Arma en primer plano
@@ -886,6 +901,55 @@ export class Renderer {
         const pixel = tex[rowSrc + sx];
         if ((pixel >>> 24) !== 0) {
           buf[rowDest + dx] = pixel;
+        }
+      }
+    }
+  }
+
+  setWeather(type) {
+    this.weather = type || 'clear';
+    if (this.weather !== 'storm') this.lightningFlash = 0;
+  }
+
+  triggerLightning() {
+    this.lightningFlash = 1.0;
+  }
+
+  renderWeather(dt) {
+    const w = this.width;
+    const h = this.height;
+    const buf = this.buf32;
+    const isAsh = this.weather === 'ash';
+    const count = this.weather === 'storm' ? 64 : isAsh ? 40 : 44;
+    const col = isAsh ? 0xff4878f8 : this.lightningFlash > 0.4 ? 0xffffffff : 0xffd8b48a;
+
+    for (let i = 0; i < count; i++) {
+      const drop = this.rainDrops[i];
+      if (isAsh) {
+        drop.y += drop.speed * 0.25 * dt;
+        drop.x += Math.sin(this.pulseTime * 2 + i) * 0.08 * dt;
+      } else {
+        drop.y += drop.speed * dt;
+        drop.x -= drop.speed * 0.22 * dt;
+      }
+      if (drop.y >= 1) {
+        drop.y -= 1;
+        drop.x = Math.random();
+      }
+      if (drop.x < 0) drop.x += 1;
+      else if (drop.x >= 1) drop.x -= 1;
+
+      const px = (drop.x * w) | 0;
+      const py = (drop.y * h) | 0;
+      if (isAsh) {
+        if (px >= 0 && px < w && py >= 0 && py < h) buf[py * w + px] = col;
+      } else {
+        for (let k = 0; k < 3; k++) {
+          const rx = px - k;
+          const ry = py + k * 2;
+          if (rx >= 0 && rx < w && ry >= 0 && ry < h) {
+            buf[ry * w + rx] = col;
+          }
         }
       }
     }

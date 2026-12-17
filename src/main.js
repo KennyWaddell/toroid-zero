@@ -46,7 +46,7 @@ const slot3El = document.getElementById('slot-3');
 const slot4El = document.getElementById('slot-4');
 const slot5El = document.getElementById('slot-5');
 const slot6El = document.getElementById('slot-6');
-const APP_VERSION = 'v1.3.0';
+const APP_VERSION = 'v1.3.1';
 
 const btnPause = document.getElementById('btn-pause');
 const btnSettings = document.getElementById('btn-settings');
@@ -159,6 +159,8 @@ let streakTimer = 0;
 let streakBannerTimer = 0;
 let hitstopTimer = 0;
 let lastWave = 1;
+let activeWeather = 'clear';
+let lightningCooldown = 0;
 let bestScore = loadBestScore();
 
 let lastTime = 0;
@@ -489,6 +491,7 @@ function openUpgradeModal() {
   isFiringHeld = false;
   weapons.isCookingGrenade = false;
   player.ads = false;
+  audio.setWeatherRain(false);
   if (document.pointerLockElement === canvas) {
     document.exitPointerLock?.();
   }
@@ -507,6 +510,7 @@ function chooseUpgrade(idx) {
   isChoosingUpgrade = false;
   upgradeModal.classList.add('hidden');
   isRunning = true;
+  audio.setWeatherRain(activeWeather === 'rain' || activeWeather === 'storm');
   const showTouch = TouchControls.isTouchDevice() && settings.touch;
   touchCtrl.setEnabled(showTouch);
   if (!showTouch) canvas.requestPointerLock?.();
@@ -697,10 +701,15 @@ function startGame() {
     streakTimer = 0;
     hitstopTimer = 0;
     lastWave = 1;
+    activeWeather = 'clear';
+    lightningCooldown = 0;
+    renderer.setWeather('clear');
+    audio.setWeatherRain(false);
     isGameOver = false;
     isPaused = false;
   } else if (isPaused) {
     isPaused = false;
+    audio.setWeatherRain(activeWeather === 'rain' || activeWeather === 'storm');
   }
 
   isRunning = true;
@@ -747,6 +756,7 @@ function togglePause() {
     weapons.isCookingGrenade = false;
     player.ads = false;
     audio.stopMusic();
+    audio.setWeatherRain(false);
     saveStats();
     if (document.pointerLockElement === canvas) {
       document.exitPointerLock?.();
@@ -814,6 +824,7 @@ function triggerGameOver() {
   weapons.isCookingGrenade = false;
   player.ads = false;
   audio.stopMusic();
+  audio.setWeatherRain(false);
   saveStats();
   if (document.pointerLockElement === canvas) {
     document.exitPointerLock?.();
@@ -1282,6 +1293,15 @@ function loop(timestamp) {
       // Dubstep reactivo según sprint, racha o salud crítica
       audio.setMusicIntensity(player.isSprinting || killStreak >= 5 || player.hp <= 30);
 
+      if (activeWeather === 'storm') {
+        lightningCooldown -= dt;
+        if (lightningCooldown <= 0) {
+          lightningCooldown = 4 + Math.random() * 6;
+          renderer.triggerLightning();
+          audio.playThunder();
+        }
+      }
+
       if (isFiringHeld && weapons.isAutomatic()) {
         handleFire();
       } else if (
@@ -1369,6 +1389,21 @@ function loop(timestamp) {
           showStreakBanner(`MUTADOR: ${mutLabel}`);
         } else {
           enemyMgr.mutator = null;
+        }
+
+        // Anomalía climática aleatoria entre oleadas
+        const weatherPool = ['clear', 'rain', 'storm', 'ash', 'rain', 'storm'];
+        activeWeather = weatherPool[Math.floor(Math.random() * weatherPool.length)];
+        lightningCooldown = activeWeather === 'storm' ? 1.5 + Math.random() * 3.5 : 0;
+        renderer.setWeather(activeWeather);
+        audio.setWeatherRain(activeWeather === 'rain' || activeWeather === 'storm');
+        if (activeWeather !== 'clear') {
+          const wLabel = activeWeather === 'storm'
+            ? 'ANOMALÍA: TORMENTA ELÉCTRICA'
+            : activeWeather === 'ash'
+              ? 'ANOMALÍA: LLUVIA DE CENIZAS'
+              : 'ANOMALÍA: LLUVIA TOROIDAL';
+          showCallout(wLabel, 'legs');
         }
 
         // Mini-Jefe de sector cada 5 oleadas (5, 10, 15...)
