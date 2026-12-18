@@ -35,7 +35,7 @@ Puedes jugarlo directamente desde el navegador (PC o móvil) en:
 
 | Tecla | Arma | Desbloqueo | Características |
 | :--- | :--- | :--- | :--- |
-| `1` | **Cuchillo de combate** | Inicial | Cuerpo a cuerpo, sin munición |
+| `1` | **Cuchillo de combate** | Inicial | Cuerpo a cuerpo, sin munición; **estocada pesada** con clic derecho (`-15` Energía) |
 | `2` | **Desert Eagle .50** | Inicial | Semiautomática, alta precisión |
 | `3` | **AK-47** | 10 bajas | Automática, cargador de 30 balas |
 | `4` | **Escopeta de combate** | 25 bajas | 7 perdigones, *knockback* alto y penetración (2) a quemarropa |
@@ -59,7 +59,7 @@ Puedes jugarlo directamente desde el navegador (PC o móvil) en:
 - **`Shift`**: Correr (consume barra de Energía)
 - **`Ratón` / `Flechas`**: Apuntar (horizontal y vertical)
 - **`Clic Izquierdo` / `Espacio`**: Disparar / Acuchillar
-- **`Clic Derecho`**: Zoom / Apuntar con mira (ADS)
+- **`Clic Derecho`**: Zoom / Apuntar con mira (ADS) · Estocada pesada con Cuchillo (`-15` Energía)
 - **`R`**: Recargar (pulsa **`R`** en la zona verde para **Recarga Activa** `+25%` daño)
 - **`1`–`6`, `Q`/`E` o `Rueda del ratón`**: Cambiar de arma
 - **`B`**: Alternar modo **Auto / Ráfaga ×3** en la AK-47
@@ -67,7 +67,7 @@ Puedes jugarlo directamente desde el navegador (PC o móvil) en:
 - **`T`**: Alternar tipo de granada (**Frag** / **Pulso PEM**)
 - **`Tab`**: Mostrar/ocultar minimapa táctico (`46×46`)
 - **`F3`**: Mostrar/ocultar telemetría de rendimiento
-- **`O`**: Abrir menú de Ajustes / Rendimiento PC Antigua
+- **`O`**: Abrir menú de Ajustes y Rendimiento
 - **`P`**: Pausa
 - **`M`**: Activar/silenciar música
 - **`F` / `F11`**: Pantalla completa
@@ -109,7 +109,8 @@ toroid-zero/
     ├── weapons.js      # Arsenal, hitscan, penetración, granadas y RPG
     ├── enemies.js      # Pool de enemigos, Flow Field BFS, cajas y props
     ├── audio.js        # Efectos espacializados y música dubstep procedural
-    └── touch.js        # Controles táctiles multi-touch para móviles
+    ├── touch.js        # Controles táctiles multi-touch para móviles
+    └── i18n.js         # Diccionario bilingüe Español / Inglés (ES/EN)
 ```
 
 ## Créditos
