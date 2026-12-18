@@ -15,6 +15,7 @@ export class AudioEngine {
     this.musicStep = 0;
     this.rainNode = null;
     this.rainGain = null;
+    this.reverbGain = null;
   }
 
   init() {
@@ -29,6 +30,19 @@ export class AudioEngine {
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.value = this.masterVolume;
     this.masterGain.connect(this.ctx.destination);
+
+    // Eco sutil de pasillo para SEC-C (activado dinámicamente por sector)
+    const revDelay = this.ctx.createDelay(0.25);
+    revDelay.delayTime.value = 0.095;
+    const revFilter = this.ctx.createBiquadFilter();
+    revFilter.type = 'lowpass';
+    revFilter.frequency.value = 1100;
+    this.reverbGain = this.ctx.createGain();
+    this.reverbGain.gain.value = 0;
+    this.masterGain.connect(revDelay);
+    revDelay.connect(revFilter);
+    revFilter.connect(this.reverbGain);
+    this.reverbGain.connect(this.ctx.destination);
 
     this.musicGain = this.ctx.createGain();
     this.musicGain.gain.value = this.musicEnabled ? 0.22 : 0;
@@ -766,6 +780,12 @@ export class AudioEngine {
     g.connect(this.masterGain);
     osc.start(t);
     osc.stop(t + 0.41);
+  }
+
+  setSectorReverb(sectorIndex) {
+    if (!this.ctx || !this.reverbGain) return;
+    const target = sectorIndex === 2 ? 0.18 : 0;
+    this.reverbGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.15);
   }
 
   playBossRoar() {

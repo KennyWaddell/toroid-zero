@@ -26,6 +26,10 @@
       <span class="ch-line ch-left"></span>
       <span class="ch-line ch-right"></span>
       <span class="ch-dot"></span>
+      <div id="reload-hud" class="reload-hud hidden" aria-hidden="true">
+        <div id="reload-fill" class="reload-ring"></div>
+        <span id="reload-label" class="reload-label" data-i18n="hudReloading">RECARGANDO...</span>
+      </div>
     </div>
 
     <!-- Feedback de impacto (HEADSHOT / PECHO / PIERNAS) -->
@@ -59,7 +63,6 @@
         <span class="hud-label">FPS</span>
         <span id="hud-fps" class="hud-value">60</span>
       </div>
-      <button id="btn-pause" class="btn-icon" type="button" title="Pausa (P)" aria-label="Pausa">II</button>
       <button id="btn-music" class="btn-icon" type="button" title="Música (M)" aria-label="Alternar música">♪ ON</button>
       <button id="btn-fullscreen" class="btn-icon" type="button" title="Pantalla completa (F)" aria-label="Pantalla completa">[ ]</button>
     </header>
@@ -120,12 +123,22 @@
           <div><span data-i18n="statAccuracy">Precisión:</span> <strong id="final-accuracy">0%</strong></div>
           <div><span data-i18n="statBest">Récord modo:</span> <strong id="final-best">0</strong></div>
           <div><span data-i18n="statTop3">Top 3:</span> <strong id="final-top3">-</strong></div>
+          <div id="stat-cause-row" class="stat-cause-row"><span data-i18n="statCause">Causa:</span> <strong id="final-cause">-</strong></div>
         </div>
 
         <div id="mode-selector" class="mode-selector">
           <button type="button" class="mode-btn active" data-mode="normal" data-i18n="modeNormal">Normal</button>
           <button type="button" class="mode-btn" data-mode="blackout" data-i18n="modeBlackout">Apagón</button>
           <button type="button" class="mode-btn" data-mode="gungame" data-i18n="modeGunGame">Gun Game</button>
+          <button type="button" class="mode-btn" data-mode="hardcore" data-i18n="modeHardcore">Extremo</button>
+        </div>
+
+        <div id="mode-confirm" class="mode-confirm hidden">
+          <span id="mode-confirm-text">¿Iniciar nueva partida?</span>
+          <div class="mode-confirm-actions">
+            <button id="btn-mode-yes" class="btn-confirm-yes" type="button" data-i18n="btnYes">SÍ</button>
+            <button id="btn-mode-no" class="btn-confirm-no" type="button" data-i18n="btnNo">NO</button>
+          </div>
         </div>
 
         <div class="controls-grid">
@@ -133,7 +146,7 @@
           <div><kbd>Shift</kbd> <span data-i18n="ctrlSprint">Correr</span></div>
           <div><kbd data-i18n="keyLmb">Clic Izq</kbd> <span data-i18n="ctrlFire">Disparar</span></div>
           <div><kbd data-i18n="keyRmb">Clic Der</kbd> <span data-i18n="ctrlZoom">Zoom</span></div>
-          <div><kbd>1-6</kbd> <span data-i18n="ctrlWeapons">Armas</span></div>
+          <div><kbd>1-6 / Q / E</kbd> <span data-i18n="ctrlWeapons">Armas</span></div>
           <div><kbd>R</kbd> <span data-i18n="ctrlReload">Recargar</span></div>
           <div><kbd>G</kbd> <span data-i18n="ctrlGrenade">Granada</span></div>
           <div><kbd>T / B</kbd> <span data-i18n="ctrlModes">Frag/PEM · AK</span></div>
@@ -145,11 +158,11 @@
           <button id="btn-start" class="btn-primary" type="button" data-i18n="btnPlay">JUGAR AHORA</button>
           <button id="btn-restart" class="btn-secondary hidden" type="button" data-i18n="btnRestart">REINICIAR PARTIDA</button>
           <button id="btn-install-pwa" class="btn-secondary hidden" type="button" data-i18n="btnInstallPwa">INSTALAR APP (PWA)</button>
-          <button id="btn-open-settings" class="btn-secondary" type="button" data-i18n="btnOpenSettings">OPCIONES / PC ANTIGUA</button>
+          <button id="btn-open-settings" class="btn-secondary" type="button" data-i18n="btnOpenSettings">OPCIONES</button>
           <button id="btn-lang" class="btn-secondary" type="button" data-i18n="btnLang">IDIOMA: ESPAÑOL (EN)</button>
         </div>
         <p class="overlay-credits">
-          <span data-i18n="creditsBy">Creado por</span> <a href="https://github.com/KennyWaddell" target="_blank" rel="noopener noreferrer">Kenny Waddell</a> · <span data-i18n="creditsLicense">Licencia GPLv3</span> · <span id="app-version">v1.4.3</span>
+          <span data-i18n="creditsBy">Creado por</span> <a href="https://github.com/KennyWaddell" target="_blank" rel="noopener noreferrer">Kenny Waddell</a> · <span data-i18n="creditsLicense">Licencia GPLv3</span> · <span id="app-version">v1.5.0</span>
         </p>
       </div>
     </div>
@@ -210,11 +223,15 @@
             <span data-i18n="optAutofire">Auto-disparo (Móvil)</span>
             <input id="opt-autofire" type="checkbox">
           </label>
+          <label id="row-vibrate" class="setting-row">
+            <span data-i18n="optVibrate">Vibración háptica (Móvil)</span>
+            <input id="opt-vibrate" type="checkbox" checked>
+          </label>
         </div>
 
         <div class="overlay-actions">
           <button id="btn-preset-potato" class="btn-secondary" type="button" data-i18n="btnPotato">Modo PC Antigua (Máximo FPS)</button>
-          <button id="btn-update-pwa" class="btn-secondary" type="button">BUSCAR ACTUALIZACIÓN (v1.4.3)</button>
+          <button id="btn-update-pwa" class="btn-secondary" type="button">BUSCAR ACTUALIZACIÓN (v1.5.0)</button>
           <button id="btn-close-settings" class="btn-primary" type="button" data-i18n="btnSaveBack">GUARDAR Y VOLVER</button>
         </div>
       </div>

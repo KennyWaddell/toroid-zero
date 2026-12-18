@@ -34,6 +34,9 @@ export class Enemy {
     this.state = 'chasing';
     this.staggerTimer = 0;
     this.crippleTimer = 0;
+    this.burnTimer = 0;
+    this.burnTickTimer = 0;
+    this.isPyro = false;
     this.attackCooldown = 0;
     this.spitCooldown = 2.0;
     this.spitWindup = 0;
@@ -54,6 +57,9 @@ export class Enemy {
     this.state = 'chasing';
     this.staggerTimer = 0;
     this.crippleTimer = 0;
+    this.burnTimer = 0;
+    this.burnTickTimer = 0;
+    this.isPyro = false;
     this.attackCooldown = 0.4;
     this.spitCooldown = 1.6 + Math.random() * 1.2;
     this.spitWindup = 0;
@@ -525,6 +531,11 @@ export class EnemyManager {
           else if (totalKills >= 10 && r < 0.48 + Math.min(0.40, 0.15 + (this.wave - 1) * 0.05)) type = 'runner';
         }
         slot.spawn(type, cx + 0.5, cy + 0.5, this.wave);
+        if (type === 'walker' && this.wave >= 3 && Math.random() < 0.14) {
+          slot.isPyro = true;
+          slot.burnTimer = 14;
+          slot.burnTickTimer = 0.35;
+        }
         return true;
       }
     }
@@ -562,10 +573,10 @@ export class EnemyManager {
         this.ally.active = true;
         this.ally.x = ax;
         this.ally.y = ay;
-        this.ally.timer = 60;
-        this.ally.maxTimer = 60;
+        this.ally.timer = 35;
+        this.ally.maxTimer = 35;
         this.ally.fireCooldown = 0.5;
-        this.ally.callCooldown = 90; // 60s activo + 30s de descanso
+        this.ally.callCooldown = 60; // 35s activo + 25s de descanso
         return true;
       }
     }
@@ -662,6 +673,12 @@ export class EnemyManager {
     }
   }
 
+  markCrater(x, y) {
+    const cx = Math.floor(x) & MAP_MASK;
+    const cy = Math.floor(y) & MAP_MASK;
+    this.bloodGrid[(cy << 6) | cx] = 2;
+  }
+
   collidesGrid(grid, cx, cy, r) {
     const minX = Math.floor(cx - r);
     const maxX = Math.floor(cx + r);
@@ -675,7 +692,7 @@ export class EnemyManager {
     return false;
   }
 
-  update(dt, grid, player, weapons, audio, onPlayerDamage, onPickup, totalKills = 0, playerMoved = false, onAllyKill = null, onBoomerExplode = null) {
+  update(dt, grid, player, weapons, audio, onPlayerDamage, onPickup, totalKills = 0, playerMoved = false, onAllyKill = null, onBoomerExplode = null, maxDepth = DEFAULT_MAX_DEPTH, weather = 'clear', onBurnKill = null) {
     if (!this.cratesInitialized) this.initCrates(grid);
     this.updateFlowField(grid, player.x, player.y);
 
@@ -718,6 +735,24 @@ export class EnemyManager {
       if (e.attackCooldown > 0) e.attackCooldown -= dt;
       if (e.crippleTimer > 0) e.crippleTimer -= dt;
 
+      if (e.burnTimer > 0) {
+        const rainExt = e.isPyro ? 0.35 : (weather === 'rain' || weather === 'storm') ? 2.0 : 1.0;
+        e.burnTimer -= dt * rainExt;
+        e.burnTickTimer -= dt;
+        if (e.burnTickTimer <= 0) {
+          e.burnTickTimer = 0.25;
+          if (!e.isPyro) {
+            const burnedOut = e.takeDamage(6, 0, 0, 0, 'chest');
+            if (burnedOut) {
+              if (e.type === 'boomer' && onBoomerExplode) onBoomerExplode(e.x, e.y);
+              this.spawnPickup(e.x, e.y, player.hp);
+              if (onBurnKill) onBurnKill(e);
+              continue;
+            }
+          }
+        }
+      }
+
       if (e.staggerTimer > 0) {
         e.staggerTimer -= dt;
         if (e.staggerTimer <= 0) e.state = 'chasing';
@@ -727,8 +762,9 @@ export class EnemyManager {
       const dy = toroidalDelta(e.y, player.y);
       const dist = Math.hypot(dx, dy);
 
-      // Si un zombie queda lejos o atascado demasiado tiempo (>10s a >13 celdas), reubicarlo cerca
-      if (dist > 13.5) {
+      // Si un zombie queda lejos o atascado demasiado tiempo (>10s), reubicarlo cerca
+      const relocateDist = Math.max(13.5, maxDepth + 1.5);
+      if (dist > relocateDist) {
         e.farTimer += dt;
         if (e.farTimer >= 10) {
           e.farTimer = 0;

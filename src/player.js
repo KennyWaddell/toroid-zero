@@ -21,6 +21,9 @@ export class Player {
     this.angle = 0;
     this.pitch = 0;
     this.recoilPitch = 0;
+    this.recoilAutoLeft = 0;
+    this.recoilRecoverDelay = 0;
+    this.recoilScale = 1.0;
     this.fov = BASE_FOV;
     this.ads = false;
     this.adsBlend = 0;
@@ -37,6 +40,8 @@ export class Player {
     this.staminaRegenMul = 1.0;
     this.vampOnHead = 0;
     this.overhealUnlocked = false;
+    this.hazardResistMul = 1.0;
+    this.regenLowHp = false;
     this.sensitivity = 0.0024;
     this.bobPhase = 0;
     this.hurtTimer = 0;
@@ -69,10 +74,18 @@ export class Player {
   }
 
   /**
-   * Añade retroceso vertical limitado para no deformar la perspectiva Y-shearing.
+   * Añade retroceso híbrido (empuje vertical + ligero desvío horizontal).
    */
-  addRecoil(amount) {
-    this.recoilPitch = Math.min(0.10, this.recoilPitch + amount);
+  addRecoil(pitchAmount, yawJitter = 0, isTouch = false) {
+    const mult = this.recoilScale * (this.ads ? 0.52 : 1.0);
+    const pKick = pitchAmount * mult;
+    this.recoilPitch = Math.min(0.20, this.recoilPitch + pKick);
+    this.recoilAutoLeft = Math.min(0.16, this.recoilAutoLeft + pKick * 0.82);
+    this.recoilRecoverDelay = 0.24;
+    if (yawJitter > 0) {
+      const yScale = isTouch ? 0.6 : 1.0;
+      this.angle += (Math.random() - 0.5) * yawJitter * mult * yScale;
+    }
   }
 
   /**
@@ -87,6 +100,7 @@ export class Player {
     if (pitchDelta < 0 && this.recoilPitch > 0) {
       const absorb = Math.min(this.recoilPitch, -pitchDelta);
       this.recoilPitch -= absorb;
+      this.recoilAutoLeft = Math.max(0, this.recoilAutoLeft - absorb);
       pitchDelta += absorb;
     }
 
@@ -95,14 +109,21 @@ export class Player {
     else if (this.pitch < -MAX_PITCH) this.pitch = -MAX_PITCH;
   }
 
-  update(dt, keys, grid, currentWeapon = 'deagle', touchMove = null) {
+  update(dt, keys, grid, currentWeapon = 'deagle', touchMove = null, isTouch = false) {
     if (this.hurtTimer > 0) {
       this.hurtTimer -= dt;
     }
+    if (this.regenLowHp && this.hp > 0 && this.hp < 40) {
+      this.hp = Math.min(40, this.hp + 2.5 * dt);
+    }
 
-    // Recuperación elástica suave del retroceso vertical
-    if (this.recoilPitch > 0) {
-      this.recoilPitch = Math.max(0, this.recoilPitch - dt * 0.18);
+    // Recuperación automática parcial tras soltar el gatillo
+    if (this.recoilRecoverDelay > 0) {
+      this.recoilRecoverDelay -= dt;
+    } else if (this.recoilAutoLeft > 0 && this.recoilPitch > 0) {
+      const recStep = Math.min(this.recoilPitch, this.recoilAutoLeft, dt * (isTouch ? 0.34 : 0.24));
+      this.recoilPitch -= recStep;
+      this.recoilAutoLeft -= recStep;
     }
 
     // Interpolación suave con smoothstep para ADS (Zoom)

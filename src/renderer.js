@@ -88,6 +88,22 @@ export class Renderer {
       y1: 0,
       life: 0,
     }));
+    this.explosions = Array.from({ length: 8 }, () => ({
+      active: false,
+      x: 0,
+      y: 0,
+      timer: 0,
+      maxTimer: 0.40,
+      radius: 3.5,
+      isEmp: false,
+    }));
+    this.bombMarkers = Array.from({ length: 4 }, () => ({
+      active: false,
+      x: 0,
+      y: 0,
+      timer: 0,
+      maxTimer: 1.35,
+    }));
 
     this.lutNormal = buildFogLut(1.0, 1.0, 1.0);
     this.lutCrimson = buildFogLut(1.38, 0.65, 0.65);
@@ -130,6 +146,35 @@ export class Renderer {
 
   triggerShake(seconds = 0.2) {
     this.shakeTimer = Math.max(this.shakeTimer, seconds);
+  }
+
+  triggerExplosion(x, y, radius = 3.5, isEmp = false) {
+    for (let i = 0; i < this.explosions.length; i++) {
+      const ex = this.explosions[i];
+      if (!ex.active) {
+        ex.active = true;
+        ex.x = x;
+        ex.y = y;
+        ex.timer = ex.maxTimer;
+        ex.radius = radius;
+        ex.isEmp = Boolean(isEmp);
+        return;
+      }
+    }
+  }
+
+  triggerBombMarker(x, y, duration = 1.35) {
+    for (let i = 0; i < this.bombMarkers.length; i++) {
+      const bm = this.bombMarkers[i];
+      if (!bm.active) {
+        bm.active = true;
+        bm.x = x;
+        bm.y = y;
+        bm.timer = duration;
+        bm.maxTimer = duration;
+        return;
+      }
+    }
   }
 
   triggerDamageArc(relAngle) {
@@ -346,11 +391,18 @@ export class Renderer {
           const fogBase = lvl << 8;
 
           let raw = fTex[(ty << 6) | tx];
-          if (useBlood && bloodGrid[((fyInt & MAP_MASK) << 6) | (fxInt & MAP_MASK)] > 0) {
+          const bVal = useBlood ? bloodGrid[((fyInt & MAP_MASK) << 6) | (fxInt & MAP_MASK)] : 0;
+          if (bVal === 1) {
             const dxB = tx - 32;
             const dyB = ty - 32;
             if (dxB * dxB + dyB * dyB < 260) {
               raw = 0xff16167a;
+            }
+          } else if (bVal === 2) {
+            const dxB = tx - 32;
+            const dyB = ty - 32;
+            if (dxB * dxB + dyB * dyB < 420) {
+              raw = 0xff18181b;
             }
           }
 
@@ -504,7 +556,9 @@ export class Renderer {
       beacon
     );
 
-    // 4. Trazadoras, partículas y anomalías climáticas ligeras
+    // 4. Marcadores de bombardeo, explosiones 3D en mundo, trazadoras, partículas y anomalías
+    this.renderBombMarkers(dt, player, dirX, dirY, planeX, planeY, horizon);
+    this.renderExplosions(dt, player, dirX, dirY, planeX, planeY, horizon);
     if (this.enableParticles) {
       this.renderTracersAndParticles(dt);
       if (this.weather !== 'clear') {
@@ -538,7 +592,11 @@ export class Renderer {
       for (let y = 1; y < h; y += 2) {
         const row = y * w;
         for (let x = 0; x < w; x++) {
-          buf[row + x] = (((buf[row + x] >>> 1) & 0x007f7f7f) | 0xff000000) >>> 0;
+          const c = buf[row + x];
+          const r = ((c & 0xff) * 3) >> 2;
+          const g = (((c >>> 8) & 0xff) * 3) >> 2;
+          const b = (((c >>> 16) & 0xff) * 3) >> 2;
+          buf[row + x] = (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
         }
       }
     }
@@ -840,6 +898,11 @@ export class Renderer {
 
       const fogLvl = this.getFogLevel(transformY, flashBoost);
       const hitFlash = isEnemy && ent.hitFlashTimer > 0;
+      const isBurning = isEnemy && ent.burnTimer > 0;
+
+      if (isBurning && this.enableParticles && spriteScreenX >= 0 && spriteScreenX < w && Math.random() < 0.08) {
+        this.spawnFireSpark(spriteScreenX, Math.max(4, rawStartY + (spriteHeight >> 2)));
+      }
 
       for (let stripe = drawStartX; stripe <= drawEndX; stripe++) {
         if (transformY >= this.zBuffer[stripe]) continue;
@@ -858,8 +921,15 @@ export class Renderer {
 
           if (hitFlash) {
             buf[y * w + stripe] = 0xff3333ff;
+          } else if (isBurning && ((Math.floor(this.pulseTime * 14) + texX + texY) & 7) === 0) {
+            buf[y * w + stripe] = 0xff1673f9;
           } else if (alpha === 254) {
             buf[y * w + stripe] = (pixel | 0xff000000) >>> 0;
+          } else if (isBurning) {
+            const tinted = this.shadeColor(pixel, fogLvl);
+            const br = Math.min(255, (tinted & 0xff) + 75);
+            const bg = Math.min(255, ((tinted >>> 8) & 0xff) + 25);
+            buf[y * w + stripe] = (0xff000000 | (tinted & 0x00ff0000) | (bg << 8) | br) >>> 0;
           } else if (isEnemy && ent.type === 'boss') {
             const tinted = this.shadeColor(pixel, fogLvl);
             const br = Math.min(255, (tinted & 0xff) + 45);
@@ -910,8 +980,12 @@ export class Renderer {
 
     const recoilY = Math.round(weaponState.recoilOffset * 14);
     const adsLiftY = isKnife ? 0 : Math.round(ease * 6);
-    const slashX = isKnife ? Math.round(-weaponState.slashProgress * 34) : 0;
-    const slashY = isKnife ? Math.round(weaponState.slashProgress * 10) : 0;
+    const slashX = isKnife
+      ? Math.round(-weaponState.slashProgress * (weaponState.heavySlash ? 24 : 34))
+      : 0;
+    const slashY = isKnife
+      ? Math.round(weaponState.slashProgress * (weaponState.heavySlash ? -22 : 10))
+      : 0;
 
     const startX = baseOffsetX + bobX + slashX;
     const startY = h - WEAPON_H + 4 + bobY + recoilY + slashY - adsLiftY;
@@ -981,23 +1055,135 @@ export class Renderer {
     }
   }
 
+  renderExplosions(dt, player, dirX, dirY, planeX, planeY, horizon) {
+    const w = this.width;
+    const h = this.height;
+    const buf = this.buf32;
+    const zoomScale = BASE_FOV_TAN / Math.tan(player.fov * 0.5);
+    const invDet = 1.0 / (planeX * dirY - dirX * planeY);
+
+    for (let i = 0; i < this.explosions.length; i++) {
+      const ex = this.explosions[i];
+      if (!ex.active) continue;
+      ex.timer -= dt;
+      if (ex.timer <= 0) {
+        ex.active = false;
+        continue;
+      }
+      const dx = toroidalDelta(player.x, ex.x);
+      const dy = toroidalDelta(player.y, ex.y);
+      const transformX = invDet * (dirY * dx - dirX * dy);
+      const transformY = invDet * (-planeY * dx + planeX * dy);
+      if (transformY <= 0.25 || transformY >= this.maxDepth + 3) continue;
+
+      const prog = 1 - ex.timer / ex.maxTimer;
+      const grow = 0.45 + prog * 1.15;
+      const screenX = ((w * 0.5) * (1 + transformX / transformY)) | 0;
+      const radPx = Math.max(4, Math.min(h, (((h * zoomScale) / transformY) * 0.42 * grow) | 0));
+      const rSq = radPx * radPx;
+
+      const x0 = Math.max(0, screenX - radPx);
+      const x1 = Math.min(w - 1, screenX + radPx);
+      const y0 = Math.max(0, horizon - radPx);
+      const y1 = Math.min(h - 1, horizon + radPx);
+
+      for (let sx = x0; sx <= x1; sx++) {
+        if (transformY >= this.zBuffer[sx]) continue;
+        const ddx = sx - screenX;
+        const dxSq = ddx * ddx;
+        for (let sy = y0; sy <= y1; sy++) {
+          const ddy = sy - horizon;
+          const distSq = dxSq + ddy * ddy;
+          if (distSq > rSq) continue;
+          const ratio = distSq / rSq;
+          const col = ex.isEmp
+            ? (ratio < 0.28 ? 0xfffef2e0 : ratio < 0.65 ? 0xfff8bd38 : 0xffc78402)
+            : (ratio < 0.28 ? 0xff9ef8ff : ratio < 0.65 ? 0xff2888ff : 0xff1828e8);
+          buf[sy * w + sx] = col;
+        }
+      }
+    }
+  }
+
+  spawnFireSpark(sx, sy) {
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
+      if (!p.active) {
+        p.active = true;
+        p.x = sx + (Math.random() - 0.5) * 6;
+        p.y = sy + (Math.random() - 0.5) * 6;
+        p.vx = (Math.random() - 0.5) * 18;
+        p.vy = -24 - Math.random() * 26;
+        p.life = 0.22 + Math.random() * 0.14;
+        p.color = Math.random() < 0.5 ? 0xff1673f9 : 0xff28b8ff;
+        return;
+      }
+    }
+  }
+
+  renderBombMarkers(dt, player, dirX, dirY, planeX, planeY, horizon) {
+    const w = this.width;
+    const h = this.height;
+    const buf = this.buf32;
+    const zoomScale = BASE_FOV_TAN / Math.tan(player.fov * 0.5);
+    const invDet = 1.0 / (planeX * dirY - dirX * planeY);
+    const blink = (Math.floor(this.pulseTime * 12) & 1) === 0;
+
+    for (let i = 0; i < this.bombMarkers.length; i++) {
+      const bm = this.bombMarkers[i];
+      if (!bm.active) continue;
+      bm.timer -= dt;
+      if (bm.timer <= 0) {
+        bm.active = false;
+        continue;
+      }
+      const dx = toroidalDelta(player.x, bm.x);
+      const dy = toroidalDelta(player.y, bm.y);
+      const transformX = invDet * (dirY * dx - dirX * dy);
+      const transformY = invDet * (-planeY * dx + planeX * dy);
+      if (transformY <= 0.2 || transformY >= this.maxDepth + 4) continue;
+
+      const screenX = ((w * 0.5) * (1 + transformX / transformY)) | 0;
+      if (screenX < 1 || screenX >= w - 1 || transformY >= this.zBuffer[screenX]) continue;
+
+      const prog = Math.max(0, Math.min(1, 1 - bm.timer / bm.maxTimer));
+      const groundY = Math.min(h - 2, horizon + ((((h * zoomScale) / transformY) * 0.45) | 0));
+      const beamCol = blink ? 0xff2a2aff : 0xff1673f9;
+      for (let by = 0; by <= groundY; by += 2) {
+        buf[by * w + screenX] = beamCol;
+      }
+      // Proyectil cayendo hacia el marcador
+      const bombY = Math.max(1, Math.min(groundY, (groundY * prog) | 0));
+      for (let oy = -2; oy <= 2; oy++) {
+        const py = bombY + oy;
+        if (py >= 0 && py < h) {
+          buf[py * w + screenX] = 0xff9ef8ff;
+          buf[py * w + screenX - 1] = 0xff1673f9;
+          buf[py * w + screenX + 1] = 0xff1673f9;
+        }
+      }
+    }
+  }
+
   renderMinimap(grid, player, ally, beacon, enemies = null) {
     const w = this.width;
     const h = this.height;
     const buf = this.buf32;
+    const size = 46;
+    const half = 23;
     const ox = 6;
     const oy = 32;
-    if (ox + 34 >= w || oy + 34 >= h) return;
+    if (ox + size + 2 >= w || oy + size + 2 >= h) return;
 
     const px = Math.floor(player.x);
     const py = Math.floor(player.y);
     const blink = (Math.floor(this.pulseTime * 5) & 1) === 0;
 
-    for (let my = 0; my < 32; my++) {
-      const wy = (py + my - 16) & MAP_MASK;
+    for (let my = 0; my < size; my++) {
+      const wy = (py + my - half) & MAP_MASK;
       const screenRow = (oy + my) * w + ox;
-      for (let mx = 0; mx < 32; mx++) {
-        const wx = (px + mx - 16) & MAP_MASK;
+      for (let mx = 0; mx < size; mx++) {
+        const wx = (px + mx - half) & MAP_MASK;
         const explored = (this.exploredBits[(wy << 3) | (wx >> 3)] & (1 << (wx & 7))) !== 0;
         if (!explored) {
           buf[screenRow + mx] = 0xff08090c;
@@ -1011,18 +1197,18 @@ export class Renderer {
       }
     }
 
-    // Puntos de Baliza, KENNY y Jugador
+    // Puntos de Baliza, KENNY, Zombies y Jugador
     if (beacon && beacon.active && blink) {
-      const bx = (Math.round(toroidalDelta(player.x, beacon.x)) + 16) | 0;
-      const by = (Math.round(toroidalDelta(player.y, beacon.y)) + 16) | 0;
-      if (bx >= 0 && bx < 32 && by >= 0 && by < 32) {
+      const bx = (Math.round(toroidalDelta(player.x, beacon.x)) + half) | 0;
+      const by = (Math.round(toroidalDelta(player.y, beacon.y)) + half) | 0;
+      if (bx >= 0 && bx < size && by >= 0 && by < size) {
         buf[(oy + by) * w + ox + bx] = 0xff38d8f8;
       }
     }
     if (ally && ally.active) {
-      const ax = (Math.round(toroidalDelta(player.x, ally.x)) + 16) | 0;
-      const ay = (Math.round(toroidalDelta(player.y, ally.y)) + 16) | 0;
-      if (ax >= 0 && ax < 32 && ay >= 0 && ay < 32) {
+      const ax = (Math.round(toroidalDelta(player.x, ally.x)) + half) | 0;
+      const ay = (Math.round(toroidalDelta(player.y, ally.y)) + half) | 0;
+      if (ax >= 0 && ax < size && ay >= 0 && ay < size) {
         buf[(oy + ay) * w + ox + ax] = 0xfff89838;
       }
     }
@@ -1031,16 +1217,30 @@ export class Renderer {
       for (let i = 0; i < enemies.length; i++) {
         if (enemies[i].active) activeCount++;
       }
-      if (activeCount > 0 && activeCount <= 3 && blink) {
-        for (let i = 0; i < enemies.length; i++) {
-          const e = enemies[i];
-          if (!e.active) continue;
-          const ex = Math.max(0, Math.min(31, (Math.round(toroidalDelta(player.x, e.x)) + 16) | 0));
-          const ey = Math.max(0, Math.min(31, (Math.round(toroidalDelta(player.y, e.y)) + 16) | 0));
-          buf[(oy + ey) * w + ox + ex] = 0xff481de1;
+      const fewLeft = activeCount > 0 && activeCount <= 3;
+      for (let i = 0; i < enemies.length; i++) {
+        const e = enemies[i];
+        if (!e.active) continue;
+        const rdx = Math.round(toroidalDelta(player.x, e.x));
+        const rdy = Math.round(toroidalDelta(player.y, e.y));
+        if (!fewLeft && (Math.abs(rdx) >= half || Math.abs(rdy) >= half)) continue;
+        if (fewLeft && !blink) continue;
+        const ex = Math.max(0, Math.min(size - 1, rdx + half)) | 0;
+        const ey = Math.max(0, Math.min(size - 1, rdy + half)) | 0;
+        buf[(oy + ey) * w + ox + ex] = 0xff481de1;
+      }
+    }
+    if (blink) {
+      for (let i = 0; i < this.bombMarkers.length; i++) {
+        const bm = this.bombMarkers[i];
+        if (!bm.active) continue;
+        const bx = (Math.round(toroidalDelta(player.x, bm.x)) + half) | 0;
+        const by = (Math.round(toroidalDelta(player.y, bm.y)) + half) | 0;
+        if (bx >= 0 && bx < size && by >= 0 && by < size) {
+          buf[(oy + by) * w + ox + bx] = 0xff38d8ff;
         }
       }
     }
-    buf[(oy + 16) * w + ox + 16] = 0xffffffff;
+    buf[(oy + half) * w + ox + half] = 0xffffffff;
   }
 }

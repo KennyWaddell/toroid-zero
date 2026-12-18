@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toroid-zero-v1.4.3';
+const CACHE_NAME = 'toroid-zero-v1.5.0';
 
 const STATIC_ASSETS = [
   './',

@@ -38,6 +38,7 @@ export class WeaponSystem {
     this.akFireMode = 'auto'; // 'auto' | 'burst'
     this.burstQueue = 0;
     this.burstStepTimer = 0;
+    this.heavySlash = false;
 
     this.unlocked = {
       knife: true,
@@ -69,7 +70,16 @@ export class WeaponSystem {
 
     this.cooldown = 0;
     this.reloadTimer = 0;
+    this.reloadDuration = 0;
     this.isReloading = false;
+    this.activeReloadAttempted = false;
+    this.activeReloadStatus = 'none';
+    this.activeReloadBonus = false;
+    this.activeBonusMul = 1.25;
+    this.bloom = 0;
+    this.recoilMul = 1.0;
+    this.ammoDropMul = 1.0;
+    this.hardcoreMode = false;
     this.recoilOffset = 0;
     this.slashProgress = 0;
     this.burstHeat = 0;
@@ -140,42 +150,64 @@ export class WeaponSystem {
   addAmmoFromPickup(isCrate, customAmount = 0) {
     const inv = this.inventory;
     const target = this.current === 'knife' ? 'deagle' : this.current;
-    const mul = customAmount > 0 ? 1 : isCrate ? 2 : 1;
+    const mul = (customAmount > 0 ? 1 : isCrate ? 2 : 1) * this.ammoDropMul;
 
     if (target === 'ak47') {
-      const n = customAmount > 0 ? customAmount * 3 : 20 * mul;
+      const n = Math.max(1, Math.round(customAmount > 0 ? customAmount * 3 : 20 * mul));
       inv.ak47.reserve += n;
       return t('ammoAk', { n });
     }
     if (target === 'shotgun') {
-      const n = customAmount > 0 ? Math.max(2, customAmount) : 4 * mul;
+      const n = Math.max(1, Math.round(customAmount > 0 ? Math.max(2, customAmount) : 4 * mul));
       inv.shotgun.reserve += n;
       return t('ammoShotgun', { n });
     }
     if (target === 'sniper') {
-      const n = customAmount > 0 ? Math.max(2, customAmount) : 5 * mul;
+      const n = Math.max(1, Math.round(customAmount > 0 ? Math.max(2, customAmount) : 5 * mul));
       inv.sniper.reserve += n;
       return t('ammoSniper', { n });
     }
     if (target === 'rpg') {
-      const n = customAmount > 0 ? 1 : 1 * mul;
+      const n = Math.max(1, Math.round(customAmount > 0 ? 1 : 1 * mul));
       inv.rpg.reserve += n;
       return t('ammoRpg', { n });
     }
-    const n = customAmount > 0 ? customAmount : 7 * mul;
+    const n = Math.max(1, Math.round(customAmount > 0 ? customAmount : 7 * mul));
     inv.deagle.reserve += n;
     if (!customAmount) {
-      if (this.unlocked.ak47) inv.ak47.reserve += 10 * mul;
-      if (this.unlocked.shotgun) inv.shotgun.reserve += 2 * mul;
-      if (this.unlocked.sniper) inv.sniper.reserve += 2 * mul;
+      if (this.unlocked.ak47) inv.ak47.reserve += Math.max(1, Math.round(10 * mul));
+      if (this.unlocked.shotgun) inv.shotgun.reserve += Math.max(1, Math.round(2 * mul));
+      if (this.unlocked.sniper) inv.sniper.reserve += Math.max(1, Math.round(2 * mul));
     }
     return t('ammoDeagle', { n });
   }
 
+  tryActiveReload(audio) {
+    if (!this.isReloading || this.activeReloadAttempted || this.reloadDuration <= 0) return null;
+    const progress = 1 - (this.reloadTimer / this.reloadDuration);
+    if (progress < 0.15) return null;
+    this.activeReloadAttempted = true;
+    if (progress >= 0.56 && progress <= 0.78) {
+      this.reloadTimer *= 0.70;
+      this.activeReloadStatus = 'success';
+      this.activeReloadBonus = true;
+      audio.playUnlock();
+      return 'success';
+    }
+    this.reloadTimer += 0.35;
+    this.reloadDuration += 0.35;
+    this.activeReloadStatus = 'fail';
+    audio.playEmpty();
+    return 'fail';
+  }
+
   startReload(audio) {
-    if (this.current === 'knife' || this.isReloading) return;
+    if (this.current === 'knife') return null;
+    if (this.isReloading) {
+      return this.tryActiveReload(audio);
+    }
     const ammo = this.getActiveAmmo();
-    if (!ammo || ammo.mag >= ammo.maxMag || ammo.reserve <= 0) return;
+    if (!ammo || ammo.mag >= ammo.maxMag || ammo.reserve <= 0) return null;
 
     this.burstQueue = 0;
     this.isReloading = true;
@@ -191,7 +223,11 @@ export class WeaponSystem {
               : 0.75;
     const rawTimer = ammo.mag > 0 ? base * 0.72 : base;
     this.reloadTimer = Math.max(0.35, rawTimer / this.reloadSpeedMul);
+    this.reloadDuration = this.reloadTimer;
+    this.activeReloadAttempted = false;
+    this.activeReloadStatus = 'none';
     audio.playReload();
+    return 'started';
   }
 
   startCookGrenade(audio) {
@@ -251,6 +287,7 @@ export class WeaponSystem {
     if (this.recoilOffset > 0) this.recoilOffset = Math.max(0, this.recoilOffset - dt * 6);
     if (this.slashProgress > 0) this.slashProgress = Math.max(0, this.slashProgress - dt * 4.5);
     if (this.burstHeat > 0) this.burstHeat = Math.max(0, this.burstHeat - dt * 2.5);
+    if (this.bloom > 0) this.bloom = Math.max(0, this.bloom - dt * 1.9);
 
     // Ráfaga de 3 tiros para AK-47
     if (this.burstQueue > 0 && this.current === 'ak47' && !this.isReloading) {
@@ -266,9 +303,10 @@ export class WeaponSystem {
           renderer.triggerMuzzleFlash(2);
           renderer.spawnTracer((Math.random() - 0.5) * 0.08);
           renderer.spawnShellCasing();
-          player.addRecoil(player.ads ? 0.005 : 0.008);
+          player.addRecoil((player.ads ? 0.010 : 0.017) * this.recoilMul, 0.045 * this.recoilMul);
+          this.bloom = Math.min(1, this.bloom + 0.19 * this.recoilMul);
           audio.playAkShot();
-          const spread = player.ads ? 0.005 : 0.014;
+          const spread = (player.ads ? 0.005 : 0.014) + this.bloom * (player.ads ? 0.022 : 0.044);
           const res = this.resolveHitscanRay(
             player, grid, enemies, props, renderer, audio, onKillCallback, onExplosionSelfDamage, onWallBreach,
             spread, 22, 1.3, 1.0, 0, false, 1 + this.bonusPenetration, onElectricStun
@@ -315,6 +353,7 @@ export class WeaponSystem {
           ammo.reserve -= take;
         }
         this.isReloading = false;
+        this.activeReloadStatus = 'none';
       }
     }
 
@@ -383,6 +422,7 @@ export class WeaponSystem {
 
   explodeAt(ex, ey, radius, maxDmg, grid, enemies, player, renderer, audio, onKillCallback, onExplosionSelfDamage, onWallBreach) {
     radius *= this.explosionRadiusMul;
+    renderer.triggerExplosion(ex, ey, radius);
     renderer.triggerMuzzleFlash(5);
     renderer.triggerShake(0.32);
     renderer.spawnSparks(0xff2288ff, 12);
@@ -427,6 +467,9 @@ export class WeaponSystem {
         points += 90;
         kills++;
         onKillCallback(e, 'chest');
+      } else if (dist > radius * 0.22) {
+        e.burnTimer = Math.max(e.burnTimer || 0, 3.0 + Math.random() * 2.0);
+        e.burnTickTimer = 0.25;
       }
     }
 
@@ -441,6 +484,7 @@ export class WeaponSystem {
   detonateEmp(ex, ey, grid, enemies, renderer, audio, onKillCallback) {
     const radius = 5.0 * this.explosionRadiusMul;
     renderer.triggerMuzzleFlash(4);
+    renderer.triggerExplosion(ex, ey, radius, true);
     renderer.spawnSparks(0xfff8cf38, 12);
     audio.playEmpPulse();
 
@@ -481,14 +525,15 @@ export class WeaponSystem {
     return { points, kills };
   }
 
-  fire(player, grid, enemies, props, renderer, audio, onKillCallback, onExplosionSelfDamage, onWallBreach, onElectricStun) {
+  fire(player, grid, enemies, props, renderer, audio, onKillCallback, onExplosionSelfDamage, onWallBreach, onElectricStun, isTouch = false, heavyMelee = false) {
     if (this.cooldown > 0 || this.isReloading) return null;
 
     if (this.current === 'knife') {
-      this.cooldown = 0.36;
+      this.cooldown = heavyMelee ? 0.62 : 0.36;
       this.slashProgress = 1;
+      this.heavySlash = Boolean(heavyMelee);
       audio.playKnifeSwing();
-      return this.resolveMelee(player, enemies, renderer, audio, onKillCallback);
+      return this.resolveMelee(player, enemies, renderer, audio, onKillCallback, heavyMelee);
     }
 
     const ammo = this.getActiveAmmo();
@@ -503,40 +548,50 @@ export class WeaponSystem {
     this.recoilOffset = 1;
     renderer.triggerMuzzleFlash(3);
 
+    const activeMul = this.activeReloadBonus ? this.activeBonusMul : 1.0;
+    const activeExact = this.activeReloadBonus;
+    this.activeReloadBonus = false;
+    const bloomMul = (this.hardcoreMode ? 1.35 : 1.0) * this.recoilMul;
+
     if (this.current === 'rpg') {
       this.cooldown = 0.85;
       this.recoilOffset = 1.4;
-      player.addRecoil(0.032);
+      player.addRecoil(0.058 * this.recoilMul, 0.032 * this.recoilMul, isTouch);
+      this.bloom = Math.min(1, this.bloom + 0.65 * bloomMul);
       renderer.triggerShake(0.22);
       this.launchRocket(player, audio);
       return { hit: false };
     }
 
     if (this.current === 'sniper') {
+      const firstShotExact = activeExact || this.bloom < 0.05;
       this.cooldown = 0.95;
       this.recoilOffset = 1.35;
-      player.addRecoil(player.ads ? 0.016 : 0.032);
+      player.addRecoil((player.ads ? 0.036 : 0.058) * this.recoilMul, 0.038 * this.recoilMul, isTouch);
+      this.bloom = Math.min(1, this.bloom + 0.85 * bloomMul);
       renderer.triggerShake(0.16);
       renderer.spawnTracer(0);
       renderer.spawnShellCasing();
       audio.playSniperShot();
-      const spread = player.ads ? 0.001 : 0.038;
+      const spread = firstShotExact ? 0 : (player.ads ? 0.002 : 0.038) + this.bloom * 0.045;
       return this.resolveHitscanRay(
         player, grid, enemies, props, renderer, audio, onKillCallback, onExplosionSelfDamage, onWallBreach,
-        spread, 80, 3.6, 1.0, 0, false, 3 + this.bonusPenetration, onElectricStun
+        spread, Math.round(80 * activeMul), 3.6, 1.0, 0, false, 3 + this.bonusPenetration, onElectricStun
       );
     }
 
     if (this.current === 'deagle') {
+      const firstShotExact = activeExact || this.bloom < 0.05;
       this.cooldown = 0.26;
-      player.addRecoil(player.ads ? 0.011 : 0.020);
+      player.addRecoil((player.ads ? 0.020 : 0.032) * this.recoilMul, 0.022 * this.recoilMul, isTouch);
+      this.bloom = Math.min(1, this.bloom + 0.36 * bloomMul);
       renderer.spawnTracer(0);
       renderer.spawnShellCasing();
       audio.playGunshot();
-      const spread = player.ads ? 0.004 : 0.02;
+      const spread = firstShotExact ? 0 : (player.ads ? 0.004 : 0.018) + this.bloom * (player.ads ? 0.018 : 0.038);
       return this.resolveHitscanRay(
         player, grid, enemies, props, renderer, audio, onKillCallback, onExplosionSelfDamage, onWallBreach,
-        spread, 42, 2.6, 1.0, 0, false, 1 + this.bonusPenetration, onElectricStun
+        spread, Math.round(42 * activeMul), 2.6, 1.0, 0, false, 1 + this.bonusPenetration, onElectricStun
       );
     }
 
@@ -549,22 +604,24 @@ export class WeaponSystem {
         this.cooldown = 0.105;
         this.burstHeat = Math.min(1, this.burstHeat + 0.22);
       }
-      player.addRecoil(player.ads ? 0.006 : 0.010);
+      player.addRecoil((player.ads ? 0.012 : 0.020) * this.recoilMul, 0.068 * this.recoilMul, isTouch);
+      this.bloom = Math.min(1, this.bloom + (this.akFireMode === 'burst' ? 0.16 : 0.24) * bloomMul);
       renderer.spawnTracer((Math.random() - 0.5) * 0.15);
       renderer.spawnShellCasing();
       audio.playAkShot();
-      const baseSpread = player.ads ? 0.006 : 0.02;
-      const spread = this.akFireMode === 'burst' ? baseSpread * 0.6 : baseSpread + this.burstHeat * 0.045;
+      const baseSpread = player.ads ? 0.006 : 0.018;
+      const spread = activeExact ? 0 : (this.akFireMode === 'burst' ? baseSpread * 0.6 : baseSpread + this.bloom * (player.ads ? 0.028 : 0.058));
       return this.resolveHitscanRay(
         player, grid, enemies, props, renderer, audio, onKillCallback, onExplosionSelfDamage, onWallBreach,
-        spread, 22, 1.3, 1.0, 0, false, 1 + this.bonusPenetration, onElectricStun
+        spread, Math.round(22 * activeMul), 1.3, 1.0, 0, false, 1 + this.bonusPenetration, onElectricStun
       );
     }
 
     // Escopeta de combate (7 perdigones)
     this.cooldown = 0.62;
     this.recoilOffset = 1.35;
-    player.addRecoil(player.ads ? 0.018 : 0.030);
+    player.addRecoil((player.ads ? 0.032 : 0.055) * this.recoilMul, 0.045 * this.recoilMul, isTouch);
+    this.bloom = Math.min(1, this.bloom + 0.65 * bloomMul);
     renderer.triggerShake(0.18);
     renderer.spawnShellCasing();
     audio.playShotgunBlast();
@@ -598,13 +655,13 @@ export class WeaponSystem {
       : { hit: false };
   }
 
-  resolveMelee(player, enemies, renderer, audio, onKillCallback) {
+  resolveMelee(player, enemies, renderer, audio, onKillCallback, heavyMelee = false) {
     const dirX = Math.cos(player.angle);
     const dirY = Math.sin(player.angle);
     const centerZ = renderer.zBuffer[renderer.width >> 1];
 
     let bestEnemy = null;
-    let bestDist = 1.6;
+    let bestDist = heavyMelee ? 1.85 : 1.6;
 
     for (let i = 0; i < enemies.length; i++) {
       const e = enemies[i];
@@ -624,8 +681,9 @@ export class WeaponSystem {
     if (!bestEnemy) return { hit: false };
 
     const canFinish = bestEnemy.state === 'staggered' || bestEnemy.crippleTimer > 0;
-    const dmg = Math.round((canFinish ? 160 : 55) * this.damageMul);
-    const killed = bestEnemy.takeDamage(dmg, dirX, dirY, 3.8, 'chest');
+    const baseMelee = canFinish ? 160 : heavyMelee ? 85 : 55;
+    const dmg = Math.round(baseMelee * this.damageMul);
+    const killed = bestEnemy.takeDamage(dmg, dirX, dirY, heavyMelee ? 5.2 : 3.8, 'chest');
     audio.playHit(canFinish && killed ? 'head' : 'chest');
     renderer.spawnSparks(0xff2222cc, 6);
 
@@ -760,6 +818,7 @@ export class WeaponSystem {
           if (onElectricStun) onElectricStun(cx + 0.5, cy + 0.5);
           return { hit: true, zone: 'chest', killed: false, points: 60, electric: true };
         }
+        renderer.spawnSparks(Math.random() < 0.35 ? 0xff48b8f8 : 0xff94a3b8, 4);
       }
       return { hit: false };
     }
@@ -777,15 +836,15 @@ export class WeaponSystem {
       let pts = 35;
 
       if (zone === 'head') {
-        dmg = Math.round(baseDmg * 3.2 * this.headDmgMul);
+        dmg = Math.round(baseDmg * (this.hardcoreMode ? 3.6 : 3.2) * this.headDmgMul);
         knock *= 1.3;
         pts = 150;
         bestZone = 'head';
       } else if (zone === 'chest') {
-        dmg = Math.round(baseDmg * 0.75 * this.chestDmgMul);
+        dmg = Math.round(baseDmg * (this.hardcoreMode ? 0.65 : 0.75) * this.chestDmgMul);
         pts = 40;
       } else {
-        dmg = Math.round(baseDmg * 0.45);
+        dmg = Math.round(baseDmg * (this.hardcoreMode ? 0.38 : 0.45));
         knock *= 0.55;
         pts = 20;
       }
@@ -798,6 +857,7 @@ export class WeaponSystem {
       const killed = e.takeDamage(dmg, rx, ry, knock, zone);
       if (killed) {
         pts += zone === 'head' ? 120 : 50;
+        if (zone === 'head') renderer.spawnSparks(0xff2848f8, 8);
         anyKilled = true;
         onKillCallback(e, zone);
       }

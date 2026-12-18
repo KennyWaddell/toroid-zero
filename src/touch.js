@@ -30,6 +30,8 @@ export class TouchControls {
     this.lookTouchId = null;
     this.lookLastX = 0;
     this.lookLastY = 0;
+    this.lastLookTapTime = 0;
+    this.lookMovedDist = 0;
     this.adsToggled = false;
 
     this.bindEvents();
@@ -125,6 +127,7 @@ export class TouchControls {
         this.lookTouchId = t.identifier;
         this.lookLastX = t.clientX;
         this.lookLastY = t.clientY;
+        this.lookMovedDist = 0;
       }
     }, { passive: false });
 
@@ -137,6 +140,7 @@ export class TouchControls {
           const dy = t.clientY - this.lookLastY;
           this.lookLastX = t.clientX;
           this.lookLastY = t.clientY;
+          this.lookMovedDist += Math.hypot(dx, dy);
           this.handlers.onLook(dx * 1.45, dy * 1.45);
         }
       }
@@ -146,6 +150,17 @@ export class TouchControls {
       for (let i = 0; i < e.changedTouches.length; i++) {
         if (e.changedTouches[i].identifier === this.lookTouchId) {
           this.lookTouchId = null;
+          if (e.type === 'touchend' && this.lookMovedDist < 14) {
+            const now = performance.now();
+            if (now - this.lastLookTapTime < 280) {
+              this.lastLookTapTime = 0;
+              this.adsToggled = !this.adsToggled;
+              this.btnAds.classList.toggle('active', this.adsToggled);
+              this.handlers.onAdsToggle(this.adsToggled);
+            } else {
+              this.lastLookTapTime = now;
+            }
+          }
         }
       }
     };

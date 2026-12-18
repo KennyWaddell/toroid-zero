@@ -22,6 +22,9 @@ const container = document.getElementById('game-container');
 const canvas = document.getElementById('game');
 const vignetteEl = document.getElementById('damage-vignette');
 const crosshairEl = document.getElementById('crosshair');
+const reloadHudEl = document.getElementById('reload-hud');
+const reloadFillEl = document.getElementById('reload-fill');
+const reloadLabelEl = document.getElementById('reload-label');
 const hitMarkerEl = document.getElementById('hit-marker');
 const hitCalloutEl = document.getElementById('hit-callout');
 const streakBannerEl = document.getElementById('streak-banner');
@@ -47,9 +50,8 @@ const slot3El = document.getElementById('slot-3');
 const slot4El = document.getElementById('slot-4');
 const slot5El = document.getElementById('slot-5');
 const slot6El = document.getElementById('slot-6');
-const APP_VERSION = 'v1.4.3';
+const APP_VERSION = 'v1.5.0';
 
-const btnPause = document.getElementById('btn-pause');
 const btnSettings = document.getElementById('btn-settings');
 const btnMusic = document.getElementById('btn-music');
 const btnFullscreen = document.getElementById('btn-fullscreen');
@@ -65,6 +67,8 @@ const finalHeadshots = document.getElementById('final-headshots');
 const finalAccuracy = document.getElementById('final-accuracy');
 const finalBest = document.getElementById('final-best');
 const finalTop3 = document.getElementById('final-top3');
+const finalCause = document.getElementById('final-cause');
+const statCauseRow = document.getElementById('stat-cause-row');
 const btnStart = document.getElementById('btn-start');
 const btnRestart = document.getElementById('btn-restart');
 const btnInstallPwa = document.getElementById('btn-install-pwa');
@@ -72,6 +76,10 @@ const btnOpenSettings = document.getElementById('btn-open-settings');
 const btnLang = document.getElementById('btn-lang');
 const appVersionEl = document.getElementById('app-version');
 const modeButtons = document.querySelectorAll('.mode-btn');
+const modeConfirmEl = document.getElementById('mode-confirm');
+const modeConfirmTextEl = document.getElementById('mode-confirm-text');
+const btnModeYes = document.getElementById('btn-mode-yes');
+const btnModeNo = document.getElementById('btn-mode-no');
 
 const settingsModal = document.getElementById('settings-modal');
 const optResolution = document.getElementById('opt-resolution');
@@ -81,8 +89,10 @@ const optParticles = document.getElementById('opt-particles');
 const optCrt = document.getElementById('opt-crt');
 const optTouch = document.getElementById('opt-touch');
 const optAutofire = document.getElementById('opt-autofire');
+const optVibrate = document.getElementById('opt-vibrate');
 const rowTouch = document.getElementById('row-touch');
 const rowAutofire = document.getElementById('row-autofire');
+const rowVibrate = document.getElementById('row-vibrate');
 const optSens = document.getElementById('opt-sens');
 const optVolume = document.getElementById('opt-volume');
 const optSkin = document.getElementById('opt-skin');
@@ -117,13 +127,13 @@ const touchCtrl = new TouchControls({
     if (isRunning) player.ads = on;
   },
   onReload: () => {
-    if (isRunning) weapons.startReload(audio);
+    if (isRunning) triggerReloadAction();
   },
   onGrenade: () => {
-    if (isRunning) weapons.throwGrenade(player, audio);
+    if (isRunning && gameMode !== 'hardcore') weapons.throwGrenade(player, audio);
   },
   onToggleGrenadeType: () => {
-    if (!isRunning) return;
+    if (!isRunning || gameMode === 'hardcore') return;
     const gType = weapons.toggleGrenadeType();
     touchCtrl.setGrenadeLabel(gType);
     showCallout(`GRANADA: ${gType === 'emp' ? 'PULSO PEM' : 'FRAGMENTACIÓN'}`, 'pickup');
@@ -145,7 +155,9 @@ let isPaused = false;
 let isGameOver = false;
 let isChoosingUpgrade = false;
 let isFiringHeld = false;
-let gameMode = 'normal'; // 'normal' | 'blackout' | 'gungame'
+let gameMode = 'normal'; // 'normal' | 'blackout' | 'gungame' | 'hardcore'
+let activeRunMode = 'normal';
+let pendingModeConfirm = null;
 
 let score = 0;
 let nextScoreMilestoneIdx = 0;
@@ -165,6 +177,9 @@ let activeWeather = 'clear';
 let lightningCooldown = 0;
 let bombCooldown = 0;
 let pendingBomb = null;
+let lastDamageCause = '';
+let gameOverLockTimer = 0;
+let lastReverbSector = -1;
 let swReg = null;
 let reloadingForUpdate = false;
 let bestScore = loadBestScore();
@@ -219,10 +234,10 @@ function saveStats() {
 }
 
 function loadTop5() {
-  const def = { normal: [], blackout: [], gungame: [] };
+  const def = { normal: [], blackout: [], gungame: [], hardcore: [] };
   try {
     const raw = JSON.parse(localStorage.getItem(TOP5_KEY) || '{}');
-    for (const m of ['normal', 'blackout', 'gungame']) {
+    for (const m of ['normal', 'blackout', 'gungame', 'hardcore']) {
       if (Array.isArray(raw[m])) {
         def[m] = raw[m].filter((x) => Number.isInteger(x) && x >= 0).slice(0, 5);
       }
@@ -257,6 +272,7 @@ function loadSettings() {
     crt: false,
     touch: isMobile,
     autoFire: isMobile,
+    vibrate: isMobile,
     sens: 24,
     volume: 55,
     skin: 'standard',
@@ -271,6 +287,7 @@ function loadSettings() {
       crt: typeof raw.crt === 'boolean' ? raw.crt : def.crt,
       touch: isMobile ? (typeof raw.touch === 'boolean' ? raw.touch : true) : false,
       autoFire: isMobile ? (typeof raw.autoFire === 'boolean' ? raw.autoFire : true) : false,
+      vibrate: isMobile ? (typeof raw.vibrate === 'boolean' ? raw.vibrate : true) : false,
       sens: Number.isFinite(Number(raw.sens)) ? Math.max(10, Math.min(50, Number(raw.sens))) : def.sens,
       volume: Number.isFinite(Number(raw.volume)) ? Math.max(0, Math.min(100, Number(raw.volume))) : def.volume,
       skin: ['standard', 'chrome', 'toxic', 'gold'].includes(raw.skin) ? raw.skin : 'standard',
@@ -321,9 +338,10 @@ function applySettingsToEngine() {
   touchCtrl.setEnabled(isMobile && settings.touch && isRunning);
   rowTouch.classList.toggle('hidden', !isMobile);
   rowAutofire.classList.toggle('hidden', !isMobile);
+  if (rowVibrate) rowVibrate.classList.toggle('hidden', !isMobile);
 
   const isLowEnd = !settings.floor && !settings.dither && !settings.particles;
-  renderer.showMinimap = !isLowEnd;
+  renderer.showMinimap = !isLowEnd && gameMode !== 'hardcore';
   enemyMgr.maxActiveCap = isLowEnd ? 16 : 48;
   const baseDepth = settings.resolution === '480x300' ? 17 : DEFAULT_MAX_DEPTH;
   if (gameMode !== 'blackout') {
@@ -344,6 +362,7 @@ function applySettingsToEngine() {
   optCrt.checked = settings.crt;
   optTouch.checked = settings.touch;
   optAutofire.checked = settings.autoFire;
+  if (optVibrate) optVibrate.checked = settings.vibrate;
   optSens.value = String(settings.sens);
   optVolume.value = String(settings.volume);
   optSkin.value = chosenSkin;
@@ -386,6 +405,7 @@ function toggleFullscreen() {
 }
 
 function summonKenny(reason) {
+  if (gameMode === 'hardcore') return;
   if (enemyMgr.spawnAlly(grid, player)) {
     audio.playRadioAlert();
     showStreakBanner(t('allyRescue', { name: enemyMgr.ally.name, reason }));
@@ -484,6 +504,52 @@ const UPGRADE_POOL = [
     apply: () => {
       weapons.damageMul += 0.12;
       weapons.explosionRadiusMul += 0.25;
+    },
+  },
+  {
+    id: 'stabilizer',
+    key: 'upgStabilizer',
+    apply: () => {
+      weapons.recoilMul = Math.max(0.45, weapons.recoilMul - 0.35);
+    },
+  },
+  {
+    id: 'hazmat',
+    key: 'upgHazmat',
+    apply: () => {
+      player.hazardResistMul = Math.max(0.35, player.hazardResistMul - 0.45);
+    },
+  },
+  {
+    id: 'regen',
+    key: 'upgRegen',
+    apply: () => {
+      player.regenLowHp = true;
+    },
+  },
+  {
+    id: 'active_master',
+    key: 'upgActiveMaster',
+    apply: () => {
+      weapons.activeBonusMul += 0.25;
+    },
+  },
+  {
+    id: 'bandolier',
+    key: 'upgBandolier',
+    apply: () => {
+      for (const k of Object.keys(weapons.inventory)) {
+        const inv = weapons.inventory[k];
+        inv.reserve = Math.round(inv.reserve * 1.35 + inv.maxMag);
+      }
+    },
+  },
+  {
+    id: 'adrenaline_rush',
+    key: 'upgAdrenalineRush',
+    apply: () => {
+      weapons.reloadSpeedMul += 0.18;
+      player.speedMul += 0.08;
     },
   },
 ];
@@ -634,7 +700,7 @@ function registerKill(zone, killedEnemy = null) {
   } else if (kills === 150) {
     weapons.damageMul = Math.max(weapons.damageMul, 1.35);
     showStreakBanner(t('mastery2'));
-  } else if (kills === 120 && !player.overhealUnlocked) {
+  } else if (kills === 120 && !player.overhealUnlocked && gameMode !== 'hardcore') {
     player.overhealUnlocked = true;
     showStreakBanner(t('overheal'));
   } else if (kills === 250) {
@@ -685,6 +751,23 @@ function registerKill(zone, killedEnemy = null) {
 function setupGameMode() {
   const isLowEnd = !settings.floor && !settings.dither && !settings.particles;
   renderer.maxDepth = gameMode === 'blackout' ? 6 : isLowEnd ? 9 : DEFAULT_MAX_DEPTH;
+  if (gameMode === 'hardcore') {
+    player.recoilScale = 1.35;
+    weapons.hardcoreMode = true;
+    weapons.ammoDropMul = 0.65;
+    weapons.grenades = 0;
+    weapons.inventory.deagle.reserve = 18;
+    weapons.inventory.ak47.reserve = 60;
+    weapons.inventory.shotgun.reserve = 16;
+    weapons.inventory.sniper.reserve = 12;
+    weapons.inventory.rpg.reserve = 4;
+    renderer.showMinimap = false;
+    crosshairEl.classList.add('no-reticle');
+    container.classList.add('hardcore-hud');
+  } else {
+    crosshairEl.classList.remove('no-reticle');
+    container.classList.remove('hardcore-hud');
+  }
   if (gameMode === 'gungame') {
     for (let i = 0; i < SLOT_ORDER.length; i++) {
       weapons.unlockWeapon(SLOT_ORDER[i]);
@@ -693,6 +776,7 @@ function setupGameMode() {
 }
 
 function startGame() {
+  if (isGameOver && gameOverLockTimer > 0) return;
   audio.init();
   audio.startMusic();
   if (isGameOver || (!isPaused && !isRunning)) {
@@ -716,6 +800,10 @@ function startGame() {
     streakTimer = 0;
     hitstopTimer = 0;
     lastWave = 1;
+    lastDamageCause = '';
+    gameOverLockTimer = 0;
+    lastReverbSector = -1;
+    activeRunMode = gameMode;
     activeWeather = 'clear';
     lightningCooldown = 0;
     bombCooldown = 0;
@@ -730,6 +818,8 @@ function startGame() {
   }
 
   isRunning = true;
+  if (modeConfirmEl) modeConfirmEl.classList.add('hidden');
+  pendingModeConfirm = null;
   const showTouch = TouchControls.isTouchDevice() && settings.touch;
   touchCtrl.setEnabled(showTouch);
   btnRestart.classList.add('hidden');
@@ -760,6 +850,8 @@ function renderOverlayStats(modeBest, modeTop) {
   finalAccuracy.textContent = `${acc}%`;
   finalBest.textContent = String(modeBest);
   finalTop3.textContent = modeTop.slice(0, 3).join(' / ') || String(score);
+  if (finalCause) finalCause.textContent = isGameOver ? (lastDamageCause || '-') : '-';
+  if (statCauseRow) statCauseRow.classList.toggle('hidden', !isGameOver);
   overlayStats.classList.remove('hidden');
 }
 
@@ -823,6 +915,7 @@ function closeSettings() {
   settings.crt = optCrt.checked;
   settings.touch = TouchControls.isTouchDevice() ? optTouch.checked : false;
   settings.autoFire = TouchControls.isTouchDevice() ? optAutofire.checked : false;
+  settings.vibrate = TouchControls.isTouchDevice() && optVibrate ? optVibrate.checked : false;
   settings.sens = Number(optSens.value);
   settings.volume = Number(optVolume.value);
   settings.skin = optSkin.value;
@@ -832,10 +925,17 @@ function closeSettings() {
   renderFrame(0.016);
 }
 
+function vibrate(pattern) {
+  if (settings.vibrate && TouchControls.isTouchDevice()) {
+    navigator.vibrate?.(pattern);
+  }
+}
+
 function triggerGameOver() {
   isRunning = false;
   isPaused = false;
   isGameOver = true;
+  gameOverLockTimer = 0.8;
   touchCtrl.setEnabled(false);
   isFiringHeld = false;
   weapons.isCookingGrenade = false;
@@ -860,11 +960,22 @@ function triggerGameOver() {
   overlay.classList.remove('hidden');
 }
 
-function applyPlayerDamage(dmg, attackerX, attackerY) {
+function applyPlayerDamage(dmg, attackerX, attackerY, causeOverride = '') {
   if (player.hurtTimer > 0) return;
-  player.hp -= dmg;
+  let effDmg = gameMode === 'hardcore' ? Math.round(dmg * 1.5) : dmg;
+  const secLabel = t(`sec${getSector(player.x, player.y).index}`);
+  if (causeOverride) {
+    lastDamageCause = causeOverride;
+  } else if (attackerX === undefined && attackerY === undefined) {
+    effDmg = Math.max(1, Math.round(effDmg * player.hazardResistMul));
+    lastDamageCause = t('causeExplosion', { sec: secLabel });
+  } else {
+    lastDamageCause = t('causeZombie', { enemy: 'Zombie', sec: secLabel });
+  }
+  player.hp -= effDmg;
   player.hurtTimer = 0.35;
   audio.playPlayerHurt();
+  vibrate(35);
   if (attackerX !== undefined && attackerY !== undefined) {
     const rel = Math.atan2(toroidalDelta(player.y, attackerY), toroidalDelta(player.x, attackerX)) - player.angle;
     renderer.triggerDamageArc(rel);
@@ -872,7 +983,7 @@ function applyPlayerDamage(dmg, attackerX, attackerY) {
   if (player.hp <= 0) {
     player.hp = 0;
     triggerGameOver();
-  } else if (player.hp <= 50) {
+  } else if (player.hp <= 30) {
     summonKenny(t('allyEmergency'));
   }
 }
@@ -923,7 +1034,13 @@ function handleElectricStun(ex, ey) {
   enemyMgr.stunInRadius(ex, ey, 2.6, 2.2);
 }
 
-function handleFire() {
+function triggerReloadAction() {
+  const res = weapons.startReload(audio);
+  if (res === 'success') showCallout(t('activeReloadOk'), 'pickup');
+  else if (res === 'fail') showCallout(t('activeReloadFail'), 'head');
+}
+
+function handleFire(heavyMelee = false) {
   if (!isRunning) return;
   if (weapons.current !== 'knife' && weapons.cooldown <= 0 && !weapons.isReloading) {
     const ammo = weapons.getActiveAmmo();
@@ -939,8 +1056,13 @@ function handleFire() {
     handleEnemyKilled,
     applyPlayerDamage,
     () => enemyMgr.invalidateFlowField(),
-    handleElectricStun
+    handleElectricStun,
+    touchCtrl.enabled,
+    heavyMelee
   );
+  if (res && (weapons.current === 'shotgun' || weapons.current === 'rpg')) {
+    vibrate(24);
+  }
   processFireResult(res);
 }
 
@@ -986,17 +1108,6 @@ if (btnLang) {
     refreshLanguageUi();
   });
 }
-if (btnPause) {
-  btnPause.addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    togglePause();
-  }, { passive: false });
-  btnPause.addEventListener('click', (e) => {
-    e.stopPropagation();
-    togglePause();
-  });
-}
 if (hudWeaponBox) {
   hudWeaponBox.addEventListener('touchstart', (e) => {
     e.preventDefault();
@@ -1036,11 +1147,44 @@ btnPresetPotato.addEventListener('click', () => {
   optParticles.checked = false;
 });
 
+function setActiveModeButton(mode) {
+  for (let j = 0; j < modeButtons.length; j++) {
+    modeButtons[j].classList.toggle('active', (modeButtons[j].dataset.mode || 'normal') === mode);
+  }
+}
+
 for (let i = 0; i < modeButtons.length; i++) {
   modeButtons[i].addEventListener('click', () => {
-    for (let j = 0; j < modeButtons.length; j++) modeButtons[j].classList.remove('active');
-    modeButtons[i].classList.add('active');
-    gameMode = modeButtons[i].dataset.mode || 'normal';
+    const picked = modeButtons[i].dataset.mode || 'normal';
+    setActiveModeButton(picked);
+    if (isPaused && picked !== activeRunMode && modeConfirmEl && modeConfirmTextEl) {
+      pendingModeConfirm = picked;
+      const labelKey = picked === 'blackout' ? 'modeBlackout' : picked === 'gungame' ? 'modeGunGame' : picked === 'hardcore' ? 'modeHardcore' : 'modeNormal';
+      modeConfirmTextEl.textContent = t('confirmModeMsg', { mode: t(labelKey) });
+      modeConfirmEl.classList.remove('hidden');
+      return;
+    }
+    if (modeConfirmEl) modeConfirmEl.classList.add('hidden');
+    pendingModeConfirm = null;
+    gameMode = picked;
+  });
+}
+
+if (btnModeYes) {
+  btnModeYes.addEventListener('click', () => {
+    if (!pendingModeConfirm) return;
+    gameMode = pendingModeConfirm;
+    pendingModeConfirm = null;
+    if (modeConfirmEl) modeConfirmEl.classList.add('hidden');
+    restartGame();
+  });
+}
+
+if (btnModeNo) {
+  btnModeNo.addEventListener('click', () => {
+    pendingModeConfirm = null;
+    if (modeConfirmEl) modeConfirmEl.classList.add('hidden');
+    setActiveModeButton(activeRunMode);
   });
 }
 
@@ -1064,7 +1208,16 @@ window.addEventListener('mousedown', (e) => {
     isFiringHeld = true;
     handleFire();
   } else if (e.button === 2) {
-    player.ads = true;
+    if (weapons.current === 'knife') {
+      if (player.stamina >= 15 && weapons.cooldown <= 0) {
+        player.stamina -= 15;
+        handleFire(true);
+      } else {
+        handleFire(false);
+      }
+    } else {
+      player.ads = true;
+    }
   }
 });
 
@@ -1132,7 +1285,7 @@ window.addEventListener('keydown', (e) => {
 
   if (e.code === 'Tab') {
     e.preventDefault();
-    renderer.showMinimap = !renderer.showMinimap;
+    if (gameMode !== 'hardcore') renderer.showMinimap = !renderer.showMinimap;
     return;
   }
 
@@ -1142,15 +1295,17 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'Digit4') weapons.switchWeapon(4);
   else if (e.code === 'Digit5') weapons.switchWeapon(5);
   else if (e.code === 'Digit6') weapons.switchWeapon(6);
-  else if (e.code === 'KeyR') weapons.startReload(audio);
-  else if (e.code === 'KeyT') {
+  else if (e.code === 'KeyQ') weapons.cycleWeapon(-1);
+  else if (e.code === 'KeyE') weapons.cycleWeapon(1);
+  else if (e.code === 'KeyR') triggerReloadAction();
+  else if (e.code === 'KeyT' && gameMode !== 'hardcore') {
     const gType = weapons.toggleGrenadeType();
     touchCtrl.setGrenadeLabel(gType);
     showCallout(t('grenadeType', { type: gType === 'emp' ? t('grenadeEmp') : t('grenadeFrag') }), 'pickup');
   } else if (e.code === 'KeyB' && weapons.current === 'ak47') {
     const mode = weapons.toggleAkMode();
     showCallout(t('akModeBanner', { mode: mode === 'burst' ? t('modeBurst') : t('modeAuto') }), 'chest');
-  } else if (e.code === 'KeyG' && !e.repeat) {
+  } else if (e.code === 'KeyG' && !e.repeat && gameMode !== 'hardcore') {
     if (weapons.startCookGrenade(audio)) {
       showCallout('COCINANDO GRANADA...', 'legs');
     }
@@ -1264,23 +1419,42 @@ function updateHud() {
   if (lastHud.reloading !== weapons.isReloading) {
     lastHud.reloading = weapons.isReloading;
     hudReloadBadge.classList.toggle('hidden', !weapons.isReloading);
+    if (reloadHudEl) reloadHudEl.classList.toggle('hidden', !weapons.isReloading);
+  }
+  if (weapons.isReloading && reloadFillEl && weapons.reloadDuration > 0) {
+    const prog = Math.max(0, Math.min(1, 1 - weapons.reloadTimer / weapons.reloadDuration));
+    reloadFillEl.style.setProperty('--reload-deg', `${(prog * 360).toFixed(1)}deg`);
+    reloadFillEl.className = weapons.activeReloadStatus === 'success'
+      ? 'reload-ring success'
+      : weapons.activeReloadStatus === 'fail'
+        ? 'reload-ring fail'
+        : 'reload-ring';
+  }
+  const bloomPx = (weapons.bloom * 22).toFixed(1);
+  if (lastHud.bloomPx !== bloomPx) {
+    lastHud.bloomPx = bloomPx;
+    crosshairEl.style.setProperty('--bloom-px', `${bloomPx}px`);
   }
 
   if (lastHud.uAk !== weapons.unlocked.ak47) {
     lastHud.uAk = weapons.unlocked.ak47;
     slot3El.classList.toggle('hidden', !weapons.unlocked.ak47);
+    if (weapons.unlocked.ak47) slot3El.textContent = t('slotAk').replace(/\s*\(\d+\)$/, '');
   }
   if (lastHud.uSg !== weapons.unlocked.shotgun) {
     lastHud.uSg = weapons.unlocked.shotgun;
     slot4El.classList.toggle('hidden', !weapons.unlocked.shotgun);
+    if (weapons.unlocked.shotgun) slot4El.textContent = t('slotShotgun').replace(/\s*\(\d+\)$/, '');
   }
   if (lastHud.uSn !== weapons.unlocked.sniper) {
     lastHud.uSn = weapons.unlocked.sniper;
     slot5El.classList.toggle('hidden', !weapons.unlocked.sniper);
+    if (weapons.unlocked.sniper) slot5El.textContent = t('slotSniper').replace(/\s*\(\d+\)$/, '');
   }
   if (lastHud.uRp !== weapons.unlocked.rpg) {
     lastHud.uRp = weapons.unlocked.rpg;
     slot6El.classList.toggle('hidden', !weapons.unlocked.rpg);
+    if (weapons.unlocked.rpg) slot6El.textContent = t('slotRpg').replace(/\s*\(\d+\)$/, '');
   }
 
   const adsOn = player.ads && cur !== 'knife';
@@ -1299,6 +1473,8 @@ function loop(timestamp) {
   if (!lastTime) lastTime = timestamp;
   const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
   lastTime = timestamp;
+
+  if (gameOverLockTimer > 0) gameOverLockTimer = Math.max(0, gameOverLockTimer - dt);
 
   if (hitFeedbackTimer > 0) {
     hitFeedbackTimer -= dt;
@@ -1345,10 +1521,15 @@ function loop(timestamp) {
       if (enemyMgr.mutator === 'acid_fog') effDepth -= 3;
       renderer.maxDepth = Math.max(5, effDepth);
 
-      player.update(dt, keys, grid, weapons.current, touchCtrl.enabled ? touchCtrl.move : null);
+      player.update(dt, keys, grid, weapons.current, touchCtrl.enabled ? touchCtrl.move : null, touchCtrl.enabled);
 
-      // Dubstep reactivo según sprint, racha o salud crítica
+      // Dubstep reactivo según sprint, racha o salud crítica + reverb por sector
       audio.setMusicIntensity(player.isSprinting || killStreak >= 5 || player.hp <= 30);
+      const curSecIdx = getSector(player.x, player.y).index;
+      if (curSecIdx !== lastReverbSector) {
+        lastReverbSector = curSecIdx;
+        audio.setSectorReverb(curSecIdx);
+      }
 
       if (activeWeather === 'storm') {
         lightningCooldown -= dt;
@@ -1363,6 +1544,9 @@ function loop(timestamp) {
           if (pendingBomb.timer <= 0) {
             const b = pendingBomb;
             pendingBomb = null;
+            enemyMgr.markCrater(b.x, b.y);
+            vibrate([45, 30, 60]);
+            const bombSec = t(`sec${getSector(b.x, b.y).index}`);
             const bRes = weapons.explodeAt(
               b.x,
               b.y,
@@ -1374,7 +1558,7 @@ function loop(timestamp) {
               renderer,
               audio,
               handleEnemyKilled,
-              applyPlayerDamage,
+              (d) => applyPlayerDamage(Math.min(30, d), undefined, undefined, t('causeBombardment', { sec: bombSec })),
               () => enemyMgr.invalidateFlowField()
             );
             if (bRes && bRes.points > 0) {
@@ -1391,7 +1575,8 @@ function loop(timestamp) {
             const bx = wrapCoord(player.x + Math.cos(ang) * dist);
             const by = wrapCoord(player.y + Math.sin(ang) * dist);
             if (getCell(grid, bx, by) === 0) {
-              pendingBomb = { x: bx, y: by, timer: 0.75 };
+              pendingBomb = { x: bx, y: by, timer: 1.35 };
+              renderer.triggerBombMarker(bx, by, 1.35);
               audio.playBombWhistle();
             }
           }
@@ -1447,7 +1632,7 @@ function loop(timestamp) {
         player,
         weapons,
         audio,
-        applyPlayerDamage,
+        (dmg, ax, ay) => applyPlayerDamage(dmg, ax, ay),
         (label) => showCallout(label, 'pickup'),
         kills,
         playerMoved,
@@ -1455,7 +1640,13 @@ function loop(timestamp) {
           score += 75;
           registerKill('chest', killedByAlly);
         },
-        handleBoomerExplosion
+        handleBoomerExplosion,
+        renderer.maxDepth,
+        activeWeather,
+        (burnedEnemy) => {
+          score += 60;
+          registerKill('chest', burnedEnemy);
+        }
       );
 
       if (enemyMgr.wave > lastWave) {
@@ -1464,7 +1655,7 @@ function loop(timestamp) {
           stats.bestWave = lastWave;
           saveStats();
         }
-        if (weapons.grenades < 4) weapons.grenades++;
+        if (gameMode !== 'hardcore' && weapons.grenades < 4) weapons.grenades++;
 
         // Desbloquear y equipar skins automáticamente por oleada
         const waveSkin = lastWave === 3 ? 'chrome' : lastWave === 6 ? 'toxic' : lastWave === 10 ? 'gold' : null;
@@ -1487,8 +1678,9 @@ function loop(timestamp) {
           enemyMgr.mutator = null;
         }
 
-        // Anomalía climática aleatoria entre oleadas
-        const weatherPool = ['clear', 'clear', 'clear', 'clear', 'rain', 'storm', 'ash', 'bomb'];
+        // Anomalía climática aleatoria entre oleadas (~60% despejado, 40% anomalías; bombardeo desde oleada 4)
+        const weatherPool = ['clear', 'clear', 'clear', 'clear', 'clear', 'clear', 'rain', 'storm', 'ash'];
+        if (lastWave >= 4) weatherPool.push('bomb');
         activeWeather = weatherPool[Math.floor(Math.random() * weatherPool.length)];
         lightningCooldown = activeWeather === 'storm' ? 1.5 + Math.random() * 3.5 : 0;
         bombCooldown = activeWeather === 'bomb' ? 2.5 + Math.random() * 2.5 : 0;
@@ -1596,7 +1788,10 @@ if ('serviceWorker' in navigator) {
 
 if (btnUpdatePwa) {
   const inIframe = (() => { try { return window.self !== window.top; } catch { return true; } })();
-  const isStandalonePwa = Boolean(window.matchMedia?.('(display-mode: standalone)').matches || navigator?.standalone === true);
+  const isStandalonePwa = Boolean(
+    window.matchMedia?.('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches ||
+    navigator?.standalone === true
+  );
   if (inIframe || !isStandalonePwa) {
     btnUpdatePwa.classList.add('hidden');
   }

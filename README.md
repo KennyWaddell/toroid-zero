@@ -18,12 +18,12 @@ Puedes jugarlo directamente desde el navegador (PC o móvil) en:
 
 - **Motor Raycasting 2.5D por Framebuffer**: Renderizado directo sobre `Uint32Array` (`240×150`, `320×200` o `480×300` configurable, escalado *pixel-perfect*) con una única llamada `putImageData()` por frame.
 - **Menú de Ajustes y Modo PC Antigua (`O`)**: Permite activar/desactivar *Floor Casting*, *Dithering Bayer 4×4*, partículas/sangre y *Scanlines CRT*, además de ajustar resolución, sensibilidad, volumen y *skins* de armas desbloqueables por oleada (`localStorage`).
-- **PWA, Bilingüe (ES/EN) y Controles Táctiles (Móvil)**: Instalable como app offline en Android; selector de idioma **Español / Inglés**, joystick virtual panorámico sin bordes negros y **auto-disparo** opcional.
-- **Anomalías Climáticas Dinámicas**: Lluvia toroidal, tormentas eléctricas con relámpagos y truenos procedurales, lluvia de cenizas y bombardeos de sector.
-- **Niebla + Dithering Bayer 4×4 + Múltiples LUTs**: 3 tablas de iluminación (Normal, Carmesí a las 50 bajas y Peligro con baja salud), *Floor Casting* por sectores, bordes oscurecidos, sangre persistente, trazadoras/casquillos, píxeles *fullbright* y *muzzle flash*.
-- **Espacio Toroidal Continuo (`64×64`) en 4 Sectores**: Mapa sin bordes dividido en 4 zonas temáticas (`SEC-A..D`) con muros agrietados destruibles, cajas eléctricas aturdidoras y balizas de suministros cada 3 oleadas.
-- **Modos de Juego y Mejoras**: Modos **Normal**, **Apagón** (`MAX_DEPTH = 6`) y **Gun Game**, más mejoras pasivas elegibles cada 3 oleadas.
-- **IA con Flow Field Local (BFS) + Aliado Temporal "KENNY / JOSHUA"**: Hordas sin atascos (*Object Pooling*) y refuerzo aliado con AK-47 durante 60 segundos (con 30s de descanso) al alcanzar 100 bajas, racha x25 o salud ≤ 50%.
+- **PWA, Bilingüe (ES/EN) y Controles Táctiles (Móvil)**: Instalable como app offline en Android; selector de idioma **Español / Inglés**, joystick virtual panorámico sin bordes negros, **doble toque derecho para Zoom (ADS)**, **vibración háptica** opcional y **auto-disparo** opcional.
+- **Anomalías Climáticas Dinámicas**: Lluvia toroidal, tormentas eléctricas con relámpagos y truenos procedurales, lluvia de cenizas, bombardeos de sector telegrafiados con cráteres y zombies incendiados (*DoT* con sinergia climática).
+- **Niebla + Dithering Bayer 4×4 + Múltiples LUTs**: 3 tablas de iluminación (Normal, Carmesí a las 50 bajas y Peligro con baja salud), *Floor Casting* por sectores, bordes oscurecidos, sangre y cráteres persistentes, trazadoras/casquillos, explosiones 3D (naranja y PEM cian), píxeles *fullbright* y *muzzle flash*.
+- **Espacio Toroidal Continuo (`64×64`) en 4 Sectores**: Mapa sin bordes dividido en 4 zonas temáticas (`SEC-A..D`) con muros agrietados destruibles, cajas eléctricas aturdidoras, balizas de suministros cada 3 oleadas y eco acústico en pasillos (`SEC-C`).
+- **Modos de Juego, Recarga Activa y Mejoras**: Modos **Normal**, **Apagón** (`MAX_DEPTH = 6`), **Gun Game** y **Extremo** (sin mira, sin minimapa, sin granadas, `1.5×` daño recibido), más **Recarga Activa (`+25%` daño)**, retroceso/dispersión realista y **20 mejoras pasivas** elegibles cada 3 oleadas.
+- **IA con Flow Field Local (BFS) + Aliado Temporal "KENNY / JOSHUA"**: Hordas sin atascos (*Object Pooling*) y refuerzo aliado con AK-47 durante 35 segundos (60s de enfriamiento) al alcanzar 100 bajas, racha x25 o salud ≤ 30%.
 - **Audio y Música Dubstep Reactiva (Web Audio API)**: Efectos espacializados (`StereoPannerNode`) y música *dark dubstep* a 140 BPM que intensifica *hi-hats* y filtro al correr o en racha.
 - **Zonas de Impacto y Finisher**:
   - **Headshot**: `3.2×` de daño + puntuación extra y racha crítica.
@@ -60,12 +60,12 @@ Puedes jugarlo directamente desde el navegador (PC o móvil) en:
 - **`Ratón` / `Flechas`**: Apuntar (horizontal y vertical)
 - **`Clic Izquierdo` / `Espacio`**: Disparar / Acuchillar
 - **`Clic Derecho`**: Zoom / Apuntar con mira (ADS)
-- **`R`**: Recargar (recarga táctica más rápida con bala en recámara)
-- **`1`–`6` o `Rueda del ratón`**: Cambiar de arma
+- **`R`**: Recargar (pulsa **`R`** en la zona verde para **Recarga Activa** `+25%` daño)
+- **`1`–`6`, `Q`/`E` o `Rueda del ratón`**: Cambiar de arma
 - **`B`**: Alternar modo **Auto / Ráfaga ×3** en la AK-47
 - **`G`**: Mantener para cocinar granada y soltar para lanzar
 - **`T`**: Alternar tipo de granada (**Frag** / **Pulso PEM**)
-- **`Tab`**: Mostrar/ocultar minimapa táctico (`32×32`)
+- **`Tab`**: Mostrar/ocultar minimapa táctico (`46×46`)
 - **`F3`**: Mostrar/ocultar telemetría de rendimiento
 - **`O`**: Abrir menú de Ajustes / Rendimiento PC Antigua
 - **`P`**: Pausa
